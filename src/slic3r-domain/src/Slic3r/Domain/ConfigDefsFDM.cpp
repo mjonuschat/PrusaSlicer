@@ -8,6 +8,10 @@
 #include "boost/algorithm/string.hpp"
 #include "boost/format.hpp"
 
+#include <set>
+
+#include "boss/foundation/BossRegistrationInvariant.hpp"
+#include "boss/generated/BossConfigOptionKeys.hpp"
 #include "boss/generated/BossFdmFeatures.hpp"
 #include "boss/generated/BossFills.hpp"
 
@@ -5267,8 +5271,19 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->tooltip = L("Name or ID of tool print preset to use as default when this print preset is selected.");
     def->init_fn = init_with("");
 
+    // add() only appends, so the BOSS options are the defs from this index on.
+    const size_t first_boss_def = defs.defs().size();
     Slic3r::Boss::BossFdmFeatures::register_config(defs);
     Slic3r::Boss::BossFills::register_config(defs);
+
+    std::set<std::string> registered;
+    for (size_t i = first_boss_def; i < defs.defs().size(); ++i) {
+        registered.insert(defs.defs()[i].name);
+    }
+
+    Slic3r::Boss::assert_boss_registration_matches_manifest(
+        registered, Slic3r::Boss::boss_config_option_keys()
+    );
 }
 
 } // namespace Slic3r::Domain
