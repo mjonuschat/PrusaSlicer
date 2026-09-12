@@ -5,6 +5,7 @@ on:
     branches:
       - boss
       - foundation
+      - build/**
     paths:
       - "deps/**"
       - "src/**"
