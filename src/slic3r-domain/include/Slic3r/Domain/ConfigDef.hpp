@@ -206,6 +206,7 @@ struct ConfigItemDef
         Print_Infill_Overlap           = 302,
         Print_Infill_WallAnchoring     = 303,
         Print_Infill_Advanced          = 304,
+        Print_Infill_FlowCompensation  = 305,
 
         Print_BedAdhesion_Brim  = 400,
         Print_BedAdhesion_Skirt = 401,
@@ -351,6 +352,13 @@ struct ConfigItemDef
     OptionGroup option_group = OptionGroup::Unknown;
     int order                = 0;
     std::string row_group;
+    // No settings page shows this; the override lists are the only way to set it.
+    bool override_only = false;
+
+    bool shows_on_settings_page() const
+    {
+        return category != Category::Hidden && !override_only;
+    }
     std::string tooltip; // A tooltip text shown in the GUI.
     std::vector<std::string> units; // Text right from the input field.
     std::string cli; // Format of this parameter on a command line.

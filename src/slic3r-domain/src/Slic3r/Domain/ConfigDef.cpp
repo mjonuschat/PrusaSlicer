@@ -128,6 +128,8 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Walls anchoring");
     case ConfigItemDef::OptionGroup::Print_Infill_Advanced:
         return L("Advanced");
+    case ConfigItemDef::OptionGroup::Print_Infill_FlowCompensation:
+        return L("Small area flow compensation");
     case ConfigItemDef::OptionGroup::Print_BedAdhesion_Brim:
         return L("Brim");
     case ConfigItemDef::OptionGroup::Print_BedAdhesion_Skirt:

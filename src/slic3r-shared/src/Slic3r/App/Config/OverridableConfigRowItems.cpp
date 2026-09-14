@@ -2,6 +2,7 @@
 
 #include "Slic3r/Domain/Config.hpp"
 
+#include "Slic3r/Biz/I18N.hpp"
 #include "Slic3r/Biz/OverridableConfigBoxInteractor.hpp"
 #include "Slic3r/Biz/OverridableConfigBoxObservableList.hpp"
 
@@ -87,7 +88,7 @@ void OverridableConfigRowItems::on_data_update()
 
             if (m_initialized_type != InitializedType::Multiple) {
                 m_initialized_type = InitializedType::Multiple;
-                m_label            = emplace_back<Text>(m_state->config_item->def().row_group);
+                m_label            = emplace_back<Text>(Biz::_u8(m_state->config_item->def().row_group));
                 m_label->set_width(150);
                 m_label->set_self_align(YGAlignCenter);
 
