@@ -38,7 +38,10 @@ ConfigSubcategoryListView::ConfigSubcategoryListView(
 
     m_category_filter->set_filter_fn(
         [this](const Biz::ConfigItemContext& data, size_t)
-        { return data.config_item->def().category == m_category; }
+        {
+            return data.config_item->def().shows_on_settings_page()
+                && data.config_item->def().category == m_category;
+        }
     );
     m_category_filter->set_group_by_fn(
         [](const Biz::ConfigItemContext& data,
