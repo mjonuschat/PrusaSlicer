@@ -39,3 +39,6 @@ compile_commands.json
 # Claude Code: local settings and scratch are per-developer; tracked rules live in .claude/rules/
 /.claude/settings.local.json
 /.claude/.cc-writes/
+
+# Written by CustomGCodeMigrationTests into the directory the test runs from
+start_gcode_*_debug.txt
