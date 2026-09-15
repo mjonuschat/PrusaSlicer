@@ -110,6 +110,8 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Only one perimeter");
     case ConfigItemDef::OptionGroup::Print_LayerSurfaces_Ironing:
         return L("Ironing");
+    case ConfigItemDef::OptionGroup::Print_ExtrusionRetraction_Flow:
+        return L("Flow");
     case ConfigItemDef::OptionGroup::Print_WallsPerimeters_Perimeters:
         return L("Perimeters");
     case ConfigItemDef::OptionGroup::Print_WallsPerimeters_Seams:
