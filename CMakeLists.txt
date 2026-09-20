@@ -119,6 +119,8 @@ file(COPY "${SLIC3R_MATDB_DIR}" DESTINATION "${SLIC3R_RESOURCES_DIR}")
 include("version.inc")
 # Last year of the copyright notices, it is the year in which the build was configured
 string(TIMESTAMP SLIC3R_COPYRIGHT_YEAR "%Y")
+set(SLIC3R_BOSS_VERSION "${SLIC3R_VERSION}+BOSS")
+string(REPLACE "+UNKNOWN" "+BOSS" SLIC3R_BUILD_ID "${SLIC3R_BUILD_ID}")
 include(GNUInstallDirs)
 include(CMakeDependentOption)
 include(Utils)
