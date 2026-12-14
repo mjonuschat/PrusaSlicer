@@ -80,6 +80,7 @@ All commits are squashed per-release snapshots by oozeBot R&D.
 | Small perimeter speed base resolution | v0.9.9 | `1559f778d8` | |
 | Prevent double notch (folded into Nip/Tuck on `boss`) | v0.9.14 | `c6cc822e9f` | DEVIATION: dropped preFlight's interlocking-shell fallback |
 | Widen paint-on snap to 15° (folded into paint-on on `boss`) | v1.0.1-beta2 | `99f70c2f9a` | |
+| Extra bridge anchor overlap (`feat(infill): Extend external bridges into the inner perimeter`) | v1.5.0 | `0dae250c8b` | Based on `bridge_infill_perimeter_overlap`. DEVIATION: BOSS `bridge_anchor_overlap` is extra overlap on top of `infill_overlap` (preFlight's value is absolute), is a percentage of the perimeter width only, and grows the bridge only into the perimeter band. `bridge_infill_overlap` not ported: `bridge_density` covers line spacing |
 
 ## Community contributors
 
