@@ -5,12 +5,11 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include "libslic3r/ExtrusionEntity.hpp"
-#include "libslic3r/ExtrusionEntityCollection.hpp"
 #include "libslic3r/Layer.hpp"
 #include "libslic3r/LayerRegion.hpp"
 #include "libslic3r/Print.hpp"
 
+#include "boss_bridge_test_utils.hpp"
 #include "test_data.hpp"
 
 using namespace Slic3r;
@@ -18,26 +17,12 @@ using namespace Slic3r::Test;
 
 namespace {
 
-void collect_bridge_infill_polylines(const ExtrusionEntity &entity, Domain::Polylines &dst)
-{
-    if (const auto *collection = dynamic_cast<const ExtrusionEntityCollection *>(&entity)) {
-        for (const ExtrusionEntity *child : collection->entities)
-            collect_bridge_infill_polylines(*child, dst);
-    } else if (const auto *path = dynamic_cast<const ExtrusionPath *>(&entity)) {
-        if (path->role() == ExtrusionRole::BridgeInfill)
-            dst.push_back(path->polyline);
-    }
-}
-
 // The test bridge spans in X (angle 0 per the "Bridging integration" scenario in
 // test_bridges.cpp), so adjacent fill lines are distinguished by their Y position.
 // Returns the mean gap between consecutive distinct line positions, in mm.
 double mean_bridge_line_spacing(const Print &print)
 {
-    Domain::Polylines polylines;
-    for (const Layer *layer : print.get_object(0)->layers())
-        for (size_t region_id = 0; region_id < layer->region_count(); ++region_id)
-            collect_bridge_infill_polylines(layer->get_region(region_id)->fills(), polylines);
+    const Domain::Polylines polylines = bridge_infill_polylines(print);
 
     // A rectilinear filler connects consecutive lines into one zigzagging polyline,
     // so every vertex (not just each polyline's first point) must be sampled to see
