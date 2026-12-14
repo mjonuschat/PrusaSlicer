@@ -13,6 +13,10 @@ lost during the rebase and squash based workflow.
   making beds easy to tell apart in multi-bed print jobs.
 - Bed Names: made the `bed_name` available as a filename placeholder,
   for matching exported files to the bed they came from.
+- Extra Bridge Anchor Overlap: external bridges reach further into the
+  inner wall than other infill, so their ends hold better. The value is a
+  percentage of the perimeter width, up to one full width. Based on
+  preFlight.
 
 ### Changed
 
