@@ -51,6 +51,7 @@ Notes:
 | Configurable bridge density | `fe9a2715e6`, `fe6ce5e28a`, `ab5e7f7de8` | SoftFever, 2023-02-02 / 05-22 | #275, #1043 |
 | CrossHatch infill | `226450ea6a` (from BambuStudio 1.9 beta4) | SoftFever, 2024-04-28 | #5181 |
 | 3D Honeycomb direction switch | `587fab285c`, later `f27605eac1` | David Eccles (gringer), 2024-03-16 | #4425, #12062 |
+| Internal bridge filter (`dont_filter_internal_bridges`) | `f7b92d9813` | Ioannis Giannakas, 2024-01-13 | #3319 |
 | Reverse extrusion on odd layers | `951252c597` + `cd475f0f94` (internal-only) | Noisyfox / Ioannis Giannakas, 2023-10/11 | #2413, #2722 |
 | Aligned rear seam placement | `8f3ed9bc7b` ("Aligned back") | SoftFever, 2025-07-29 | #10255 |
 | Fuzzy skin structured noise | `fd0b2547f2` | Nick Johnson, 2025-01-27 | #7678 |
