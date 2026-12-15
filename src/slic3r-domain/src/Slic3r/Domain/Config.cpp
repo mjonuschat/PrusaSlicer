@@ -831,6 +831,56 @@ const ConfigItemDef* find_def(const std::string& key, PrinterTechnology printer_
     return nullptr;
 }
 
+static double resolve_float_or_percentage_for_tool(
+    const std::string& key,
+    const ConfigValue& value,
+    std::size_t tool_index,
+    std::map<std::string, ConfigValue>& values,
+    PrinterTechnology printer_technology
+);
+
+// An extrusion width of 0 means "automatic". Returns the width the slicer uses in that case, with the
+// same rule as PrintRegion::flow() and Flow::auto_extrusion_width(): extrusion_width, and if that is
+// also 0, a multiple of the nozzle diameter. Returns 0 if the values needed are not in this view.
+static double automatic_extrusion_width(
+    const std::string& width_key,
+    std::size_t tool_index,
+    std::map<std::string, ConfigValue>& values,
+    PrinterTechnology printer_technology)
+{
+    if (width_key != "extrusion_width") {
+        if (const auto it{values.find("extrusion_width")}; it != values.end()) {
+            const double general_width{resolve_float_or_percentage_for_tool(
+                "extrusion_width", it->second, tool_index, values, printer_technology)};
+            if (general_width > 0.) {
+                return general_width;
+            }
+        }
+    }
+    const auto nozzle_it{values.find("nozzle_diameter")};
+    if (nozzle_it == values.end()) {
+        return 0.;
+    }
+    const double nozzle_diameter{resolve_float_or_percentage_for_tool(
+        "nozzle_diameter", nozzle_it->second, tool_index, values, printer_technology)};
+    const bool nozzle_wide{
+        width_key == "top_infill_extrusion_width" || width_key == "support_material_extrusion_width"};
+    return (nozzle_wide ? 1. : 1.125) * nozzle_diameter;
+}
+
+static double width_or_automatic(
+    const std::string& key,
+    double value,
+    std::size_t tool_index,
+    std::map<std::string, ConfigValue>& values,
+    PrinterTechnology printer_technology)
+{
+    if (value != 0. || !key.ends_with("extrusion_width")) {
+        return value;
+    }
+    return automatic_extrusion_width(key, tool_index, values, printer_technology);
+}
+
 static double resolve_float_or_percentage_scalar(
     const std::string& key,
     const ConfigValue& value,
@@ -851,8 +901,12 @@ static double resolve_float_or_percentage_scalar(
     ASSERT(def);
 
     const ConfigValue& parent{values.at(def->ratio_over)};
-    const double parent_value{
-        resolve_float_or_percentage_scalar(def->ratio_over, parent, values, printer_technology)};
+    const double parent_value{width_or_automatic(
+        def->ratio_over,
+        resolve_float_or_percentage_scalar(def->ratio_over, parent, values, printer_technology),
+        0,
+        values,
+        printer_technology)};
     return float_or_percentage.get_abs_value(parent_value);
 }
 
@@ -888,9 +942,14 @@ static double resolve_float_or_percentage_for_tool(
     ASSERT(def);
 
     const ConfigValue& parent{values.at(def->ratio_over)};
-    const double parent_value{resolve_float_or_percentage_for_tool(
+    const double parent_value{width_or_automatic(
         def->ratio_over,
-        parent,
+        resolve_float_or_percentage_for_tool(
+            def->ratio_over,
+            parent,
+            tool_index,
+            values,
+            printer_technology),
         tool_index,
         values,
         printer_technology)};
