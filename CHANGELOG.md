@@ -30,6 +30,11 @@ lost during the rebase and squash based workflow.
 
 ### Fixed
 
+- Automatic Extrusion Widths: fixes infill/perimeter overlap, infill anchors and
+  the support gap to the object all becoming 0 when the extrusion widths are
+  left on automatic. Infill now overlaps the perimeters again, sparse infill is
+  anchored, and supports keep their distance from the part.
+
 ### Ported
 
 Every entry below already shipped in BOSS 2.9.x. These are listed as
