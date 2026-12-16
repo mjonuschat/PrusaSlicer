@@ -5,6 +5,11 @@
 ///|/
 #include "libslic3r/boss/bridge/interlace/BridgeInterlace.hpp"
 
+#include "boss/features/bridge-interlace/BridgeInterlaceFeature.hpp"
+#include "libslic3r/Print.hpp"
+#include "libslic3r/Surface.hpp"
+#include "libslic3r/boss/bridge/BridgeFillContext.hpp"
+
 #include <algorithm>
 #include <numeric>
 #include <vector>
@@ -80,6 +85,33 @@ Polylines interlace_bridge_lines(Polylines lines, coord_t spacing)
         }
     }
     return out;
+}
+
+namespace {
+
+// Interlacing applies to bridges over air when the setting is on.
+bool interlaces(const BridgeFillContext &ctx)
+{
+    return ctx.surface.is_external() && ctx.surface.is_bridge() &&
+           ctx.region.extruder_config_value<bool>("bridge_interlace_lines", FlowRole::frSolidInfill);
+}
+
+} // namespace
+
+std::optional<Domain::InfillPattern> BridgeInterlaceFeature::bridge_pattern(const BridgeFillContext &ctx)
+{
+    // Unlinked lines, so that interlace_bridge_lines() can order them freely.
+    if (! interlaces(ctx))
+        return std::nullopt;
+    return Domain::InfillPattern::ipMonotonicLines;
+}
+
+bool BridgeInterlaceFeature::order_bridge_lines(const BridgeFillContext &ctx, Domain::coord_t spacing, Domain::Polylines &lines)
+{
+    if (! interlaces(ctx))
+        return false;
+    lines = interlace_bridge_lines(std::move(lines), spacing);
+    return true;
 }
 
 } // namespace Slic3r::Boss
