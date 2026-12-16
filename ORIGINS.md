@@ -18,6 +18,7 @@ sync monitoring.
 | SuperSlicer | `../SuperSlicer` | tag `2.5.59.13` (`e2eef1da2d`, 2024-07-01) |
 | OrcaSlicer | `../OrcaSlicer` | tag `v2.4.0` (`6d9eb1792f`, 2026-06-19) |
 | preFlight | `../preFlight` | v1.0.1-beta2 (`99f70c2`, 2026-05-28) |
+| CuraEngine | `../CuraEngine` | `e6725a629` (2026-12) |
 
 preFlight publishes one squashed commit per release, so its finest granularity is
 the release commit (= version tag). Per-PR history is not public; the CHANGELOG on
@@ -64,6 +65,12 @@ Notes:
 - **Z-hop surface filtering**: the config key matches Orca, but the feature
   originates in BambuStudio and entered Orca via the BS1.7.4 merge commit.
 - **Small area flow comp is NOT an OrcaSlicer port** — see Community contributors.
+
+## CuraEngine
+
+| BOSS feature | CuraEngine commit | Author / date | Notes |
+|--------------|-------------------|---------------|-------|
+| Interlaced bridge lines (`bridge_interlace_lines`) | `50ebd7b9a` | Erwan Mathieu (@wawanbreton), 2025-11-25 | Two-pass order from `PathOrderMonotonic`. BOSS applies it per island to unlinked `ipMonotonicLines` external bridges |
 
 ## preFlight
 
