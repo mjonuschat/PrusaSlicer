@@ -13,6 +13,9 @@ lost during the rebase and squash based workflow.
   making beds easy to tell apart in multi-bed print jobs.
 - Bed Names: made the `bed_name` available as a filename placeholder,
   for matching exported files to the bed they came from.
+- Interlaced Bridge Lines: prints bridge lines in two passes, every other line
+  first, so each line cools before its neighbour lands next to it. Ported from
+  CuraEngine.
 - Internal Bridge Filter: chooses how many small internal overhangs get an
   internal bridge. Limited filtering adds bridges under steep slopes, reducing
   pillowing on sloped and curved top surfaces. Ported from OrcaSlicer.
