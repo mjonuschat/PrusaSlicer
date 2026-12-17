@@ -21,6 +21,7 @@
 #include "libslic3r/PerimeterGenerator.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/Surface.hpp"
+#include "boss/generated/BossBridgeSurface.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 #include "libslic3r/Algorithm/RegionExpansion.hpp"
 #include "libslic3r/ExtrusionEntity.hpp"
@@ -576,6 +577,7 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
         sparse_templ.thickness = layer_thickness;
         m_fill_surfaces.append(std::move(expansion_zones[1].expolygons), sparse_templ);
     }
+    Boss::BossBridgeSurface::expand_external_bridges({*this}, bridges.surfaces);
     m_fill_surfaces.append(std::move(bridges.surfaces));
     m_fill_surfaces.append(std::move(bottoms));
     m_fill_surfaces.append(std::move(tops));

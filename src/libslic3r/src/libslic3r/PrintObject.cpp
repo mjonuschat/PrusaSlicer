@@ -61,6 +61,7 @@
 #include "libslic3r/Point.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "libslic3r/HwConfigUtils.hpp"
+#include "boss/generated/BossBridgeSurface.hpp"
 
 using namespace std::literals;
 
@@ -1922,23 +1923,33 @@ void PrintObject::bridge_over_infill()
                     }
                 }
                 unsupported_area = closing(unsupported_area, float(SCALED_EPSILON));
+                const Boss::InternalBridgeFilterRule filter_rule =
+                    Boss::BossBridgeSurface::internal_bridge_filter(po->config()).value_or(Boss::InternalBridgeFilterRule{});
                 // By expanding the lower layer solids, we avoid making bridges from the tiny internal overhangs that are (very likely) supported by previous layer solids
                 // NOTE that we cannot filter out polygons worth bridging by their area, because sometimes there is a very small internal island that will grow into large hole
                 lower_layer_solids = shrink(lower_layer_solids, 1 * spacing); // first remove thin regions that will not support anything
-                lower_layer_solids = expand(lower_layer_solids, (1 + 3) * spacing); // then expand back (opening), and further for parts supported by internal solids
+                lower_layer_solids = expand(lower_layer_solids, (1 + filter_rule.filter_spacings) * spacing); // then expand back (opening), and further for parts supported by internal solids
                 // By shrinking the unsupported area, we avoid making bridges from narrow ensuring region along perimeters.
-                unsupported_area   = shrink(unsupported_area, 3 * spacing);
+                unsupported_area   = shrink(unsupported_area, filter_rule.filter_spacings * spacing);
                 unsupported_area   = diff(unsupported_area, lower_layer_solids);
 
+                const double worth_bridging_grow = 4 * spacing;
                 for (const LayerRegion *region : layer->regions()) {
                     SurfacesPtr region_internal_solids = region->fill_surfaces().filter_by_type(stInternalSolid);
                     for (const Surface *s : region_internal_solids) {
                         Polygons unsupported         = intersection(Algorithms::ExPolygon::to_polygons(s->expolygon), unsupported_area);
+                        // A rule that skips the area test bridges every overlap with the unsupported area, even the
+                        // small overhangs of a partly supported surface, grown as far as the regular path grows them.
+                        if (filter_rule.skip_area_test) {
+                            if (!unsupported.empty())
+                                candidate_surfaces.push_back(CandidateSurface(s, lidx, expand(unsupported, worth_bridging_grow), region, 0));
+                            continue;
+                        }
                         // The following flag marks those surfaces, which overlap with unuspported area, but at least part of them is supported. 
                         // These regions can be filtered by area, because they for sure are touching solids on lower layers, and it does not make sense to bridge their tiny overhangs 
                         bool     partially_supported = Algorithms::Polygon::area(unsupported) < Algorithms::Polygon::area(Algorithms::ExPolygon::to_polygons(s->expolygon)) - EPSILON;
                         if (!unsupported.empty() && (!partially_supported || Algorithms::Polygon::area(unsupported) > 3 * 3 * spacing * spacing)) {
-                            Polygons worth_bridging = intersection(Algorithms::ExPolygon::to_polygons(s->expolygon), expand(unsupported, 4 * spacing));
+                            Polygons worth_bridging = intersection(Algorithms::ExPolygon::to_polygons(s->expolygon), expand(unsupported, worth_bridging_grow));
                             // after we extracted the part worth briding, we go over the leftovers and merge the tiny ones back, to not brake the surface too much
                             for (const Polygon& p : diff(Algorithms::ExPolygon::to_polygons(s->expolygon), expand(worth_bridging, spacing))) {
                                 double area = p.area();

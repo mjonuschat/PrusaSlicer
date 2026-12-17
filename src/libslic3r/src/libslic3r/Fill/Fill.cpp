@@ -24,6 +24,7 @@
 #include "libslic3r/PerimeterGenerator.hpp"
 #include "boss/generated/BossFills.hpp"
 #include "boss/generated/BossSolidFillPolicy.hpp"
+#include "boss/generated/BossBridgeFill.hpp"
 #include "boss/generated/BossFillExtraIncludes.hpp"
 #include "libslic3r/boss/surface/SolidFillPolicyContext.hpp"
 #include "libslic3r/Fill/Fill.hpp"
@@ -144,6 +145,8 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 		            } else if (is_bridge) {
 		                params.pattern = fill_type_monotonic(region_config.get<Domain::InfillPattern>("top_fill_pattern"))
 		                    ? Domain::InfillPattern::ipMonotonic : Domain::InfillPattern::ipRectilinear;
+		                if (auto pattern = Slic3r::Boss::BossBridgeFill::bridge_pattern({region, surface}))
+		                    params.pattern = *pattern;
 		            } else {
 		                params.pattern = resolve_internal_solid_pattern(
 		                    {region_config, ExPolygons{surface.expolygon}, layerm.flow(frSolidInfill).scaled_width()});
@@ -537,11 +540,16 @@ void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive:
 			surface_fill.surface.expolygon = std::move(expoly);
             Polylines      polylines;
             ThickPolylines thick_polylines;
+            bool           bridge_lines_ordered = false;
 			try {
-                if (params.use_arachne)
+                if (params.use_arachne) {
                     thick_polylines = f->fill_surface_arachne(&surface_fill.surface, params);
-                else
+                } else {
 				    polylines = f->fill_surface(&surface_fill.surface, params);
+                    if (surface_fill.surface.is_bridge())
+                        bridge_lines_ordered = Slic3r::Boss::BossBridgeFill::order_bridge_lines(
+                            {layerm.region(), surface_fill.surface}, scaled<coord_t>(f->spacing), polylines);
+                }
 			} catch (InfillFailedException &) {
 			}
             if (!polylines.empty() || !thick_polylines.empty()) {
@@ -561,8 +569,8 @@ void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive:
                 // Save into layer.
                 ExtrusionEntityCollection *eec        = new ExtrusionEntityCollection();
                 auto                       fill_begin = uint32_t(layerm.fills().size());
-                // Only concentric fills are not sorted.
-                eec->no_sort = f->no_sort();
+                // Only concentric fills and bridges reordered by a BOSS feature are not sorted.
+                eec->no_sort = f->no_sort() || bridge_lines_ordered;
                 if (params.use_arachne) {
                     for (const ThickPolyline &thick_polyline : thick_polylines) {
                         Flow new_flow = surface_fill.params.flow.with_spacing(float(f->spacing));

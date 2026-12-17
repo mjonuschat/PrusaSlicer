@@ -718,6 +718,39 @@ class SolidFillPolicyCapabilityTests(unittest.TestCase):
             )
 
 
+class BridgeCapabilityTests(unittest.TestCase):
+    def _one(self, tmp, capability, name, id, trait, header):
+        return write_manifest(
+            Path(tmp), name, id=id, key=name, trait=trait, header=header,
+            components={
+                "libslic3r": {
+                    "capabilities": [capability],
+                    "sources": [f"libslic3r/src/libslic3r/boss/bridge/test_fixtures/{name}.cpp"],
+                }
+            },
+        )
+
+    def _check(self, capability, alias, template, name, id, trait, header):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._one(tmp, capability, name, id, trait, header)
+            manifest = gbf.validate_manifest(path, json.loads(path.read_text(encoding="utf-8")))
+            gbf.check_known_capabilities([manifest])
+            gbf.check_capability_targets([manifest])
+            include_dir = Path(tmp) / "generated" / "include"
+            header_path = gbf.emit_composition_header(capability, [manifest], include_dir)
+            self.assertIn(f"using {alias} = {template}<{trait}>;", header_path.read_text(encoding="utf-8"))
+
+    def test_bridge_surface_capability_generates_component_alias(self):
+        self._check("bridge_surface", "BossBridgeSurface", "Slic3r::Boss::BossBridgeSurfaceRegistry",
+                    "test-bridge-surface", 900901, "Slic3r::Boss::Test::BridgeSurfaceFixtureFeature",
+                    "boss/test-fixtures/bridge-surface-fixture/BridgeSurfaceFixtureFeature.hpp")
+
+    def test_bridge_fill_capability_generates_component_alias(self):
+        self._check("bridge_fill", "BossBridgeFill", "Slic3r::Boss::BossBridgeFillRegistry",
+                    "test-bridge-fill", 900902, "Slic3r::Boss::Test::BridgeFillFixtureFeature",
+                    "boss/test-fixtures/bridge-fill-fixture/BridgeFillFixtureFeature.hpp")
+
+
 class WipeTowerSpeedCapCapabilityTests(unittest.TestCase):
     def _one(self, tmp):
         return write_manifest(
