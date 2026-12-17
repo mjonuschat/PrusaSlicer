@@ -7,7 +7,8 @@ desktop-file-name-suffix: ""
 separate-locales: false
 finish-args:
 - --share=ipc
-- --socket=x11
+- --socket=wayland
+- --socket=fallback-x11
 - --share=network
 - --device=all
 - --filesystem=home
@@ -194,27 +195,21 @@ modules:
 
   # GLEW
   - type: file
-    url: https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.zip
+    url: https://github.com/nigels-com/glew/releases/download/glew-2.3.1/glew-2.3.1.zip
     dest: external-packages/GLEW
-    sha256: a9046a913774395a095edcc0b0ac2d81c3aacca61787b39839b941e9be14e0d4
+    sha256: 09e0083ae46930aba9b53e72c92ee1a557e24ed393526fec26cb0ebabd834720
 
   # wxWidgets
   - type: file
-    url: https://github.com/wxWidgets/wxWidgets/archive/49c6810948f40c457e3d0848b9111627b5b61de5.zip
+    url: https://github.com/wxWidgets/wxWidgets/archive/refs/tags/v3.3.4.zip
     dest: external-packages/wxWidgets
-    sha256: 5f5c34273ada47c50786749e7256efb3ca1281e5d430a9ca837b03a5aaab4a27
+    sha256: e31b929b70b4ea9d291b185894fe3de7c82be08c935da79220da1afd3757b4e8
 
   # json
   - type: file
     url: https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.zip
     dest: external-packages/json
     sha256: 34660b5e9a407195d55e8da705ed26cc6d175ce5a6b1fb957e701fb4d5b04022
-
-  # OpenCSG
-  - type: file
-    url: https://github.com/floriankirsch/OpenCSG/archive/refs/tags/opencsg-1-4-2-release.zip
-    dest: external-packages/OpenCSG
-    sha256: 51afe0db79af8386e2027d56d685177135581e0ee82ade9d7f2caff8deab5ec5
 
   # z3
   - type: file
@@ -263,12 +258,6 @@ modules:
     url: https://github.com/CLIUtils/CLI11/archive/refs/tags/v2.5.0.zip
     dest: external-packages/CLI11
     sha256: 887270cae374a0b9e22b39647f9fc4bc742587fb26d6a221da2d2bbcf3109b0b
-
-  # GLFW
-  - type: file
-    url: https://github.com/glfw/glfw/releases/download/3.3.9/glfw-3.3.9.zip
-    dest: external-packages/GLFW
-    sha256: 55261410f8c3a9cc47ce8303468a90f40a653cd8f25fb968b12440624fb26d08
 
   # Imath
   - type: file
@@ -360,12 +349,6 @@ modules:
     dest: external-packages/pugixml
     sha256: 4e1aa9a5b5654b63b2ae5c4cd10b88ac295e91c86b1f563e5f8ce5a444b52311
 
-  # rangev3
-  - type: file
-    url: https://github.com/ericniebler/range-v3/archive/refs/tags/0.12.0.tar.gz
-    dest: external-packages/rangev3
-    sha256: 015adb2300a98edfceaf0725beec3337f542af4915cec4d0b89fa0886f4ba9cb
-
   # ryml
   - type: file
     url: https://github.com/biojppm/rapidyaml/releases/download/v0.10.0/rapidyaml-0.10.0-src.tgz
@@ -416,9 +399,9 @@ modules:
 
   # matdb
   - type: file
-    url: https://slicer-assets.prusa3d.com/versions/4210fcca63a43cd879fc830133cf2b415aa333d150fc5f0e179b9524332172bd/matdb.zip
+    url: https://slicer-assets.prusa3d.com/versions/fa50dabd7db3809ee498f30628baa2c78713b2df56575c9a41afa0c84133e9be/matdb.zip
     dest: external-packages/matdb
-    sha256: 4210fcca63a43cd879fc830133cf2b415aa333d150fc5f0e179b9524332172bd
+    sha256: fa50dabd7db3809ee498f30628baa2c78713b2df56575c9a41afa0c84133e9be
   # deps/+matdb has no URL_HASH, so CMake would delete the prefetched file and download it again.
   - type: patch
     path: patches/matdb.patch
