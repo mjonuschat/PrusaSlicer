@@ -9,6 +9,16 @@ lost during the rebase and squash based workflow.
 
 ### Added
 
+### Changed
+
+### Fixed
+
+### Ported
+
+## 3.0.0-beta1 - 2026-12-17
+
+### Added
+
 - Bed Names: beds can be renamed from the default "Bed 1", "Bed 2",
   making beds easy to tell apart in multi-bed print jobs.
 - Bed Names: made the `bed_name` available as a filename placeholder,
