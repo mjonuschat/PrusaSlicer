@@ -30,6 +30,32 @@ using Domain::Percentage;
 
 bool test_if_solid_surface_filled(const ExPolygon& expolygon, double flow_spacing, double angle = 0, double density = 1.0);
 
+TEST_CASE("Fill grouping resolves percentage speeds", "[Fill][modifier]")
+{
+    TestConfig config;
+    config.print.items.opt("infill_speed").set(80.0);
+    config.print.items.opt("solid_infill_speed").set(FloatOrPercentage{Percentage{50.0}});
+    config.print.items.opt("top_solid_infill_speed").set(FloatOrPercentage{Percentage{50.0}});
+    Print print;
+    Test::init_and_process_print({Test::TestMesh::cube_20x20x20}, print, config);
+
+    bool found_solid = false;
+    bool found_top = false;
+    for (const Layer* layer : print.get_object(0)->layers()) {
+        for (const SurfaceFill& fill : group_fills(*layer)) {
+            if (fill.params.extrusion_role == ExtrusionRole::SolidInfill) {
+                found_solid = true;
+                CHECK(fill.params.role_speed == 40.f);
+            } else if (fill.params.extrusion_role == ExtrusionRole::TopSolidInfill) {
+                found_top = true;
+                CHECK(fill.params.role_speed == 20.f);
+            }
+        }
+    }
+    CHECK(found_solid);
+    CHECK(found_top);
+}
+
 #if 0
 TEST_CASE("Fill: adjusted solid distance") {
     int surface_width = 250;

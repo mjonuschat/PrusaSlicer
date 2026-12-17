@@ -598,6 +598,36 @@ TEST_CASE_METHOD(ApplyTestFixture, "Apply invalidates correct steps - fill densi
     );
 }
 
+TEST_CASE_METHOD(ApplyTestFixture, "Infill speed changes invalidate fill grouping", "[PrintApply]")
+{
+    const std::set<Step> expected{
+        posSlice, posPerimeters, posPrepareInfill, posInfill, posIroning,
+        posSupportSpotsSearch, posSupportMaterial, posEstimateCurledExtrusions,
+        posCalculateOverhangingPerimeters, posCalculateExtrusionSpeedLimits,
+        psSkirtBrim, psAlertWhenSupportsNeeded, psWipeTower, psGCodeExport
+    };
+    SECTION("bridge speed") {
+        apply_and_check(
+            *this, [](TestConfig& c) { c.print.items.opt("bridge_speed").set(71.0); }, expected
+        );
+    }
+    SECTION("infill speed") {
+        apply_and_check(
+            *this, [](TestConfig& c) { c.print.items.opt("infill_speed").set(71.0); }, expected
+        );
+    }
+    SECTION("solid infill speed") {
+        apply_and_check(*this, [](TestConfig& c) {
+            c.print.items.opt("solid_infill_speed").set(FloatOrPercentage{71.0});
+        }, expected);
+    }
+    SECTION("top solid infill speed") {
+        apply_and_check(*this, [](TestConfig& c) {
+            c.print.items.opt("top_solid_infill_speed").set(FloatOrPercentage{71.0});
+        }, expected);
+    }
+}
+
 TEST_CASE_METHOD(ApplyTestFixture, "Apply invalidates correct steps - GCode flavor", "[PrintApply]")
 {
     apply_and_check(
