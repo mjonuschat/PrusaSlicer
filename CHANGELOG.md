@@ -36,6 +36,10 @@ lost during the rebase and squash based workflow.
 
 ### Fixed
 
+- Modifier Infill Speeds: changes to bridge and infill speeds now update the
+  generated infill and prevent stale regions after a modifier changes.
+- Wipe Tower Ramming: single-nozzle multi-material printers now move to the
+  wipe tower for tool changes when ramming is disabled.
 - Automatic Extrusion Widths: fixes infill/perimeter overlap, infill anchors and
   the support gap to the object all becoming 0 when the extrusion widths are
   left on automatic. Infill now overlaps the perimeters again, sparse infill is
