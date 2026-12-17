@@ -491,6 +491,20 @@ CAPABILITY_REGISTRIES = {
         "template_header": "boss/foundation/BossSolidFillPolicyRegistry.hpp",
         "output_header": "BossSolidFillPolicy.hpp",
     },
+    "bridge_surface": {
+        "target": "libslic3r",
+        "alias": "BossBridgeSurface",
+        "template": "Slic3r::Boss::BossBridgeSurfaceRegistry",
+        "template_header": "boss/foundation/BossBridgeSurfaceRegistry.hpp",
+        "output_header": "BossBridgeSurface.hpp",
+    },
+    "bridge_fill": {
+        "target": "libslic3r",
+        "alias": "BossBridgeFill",
+        "template": "Slic3r::Boss::BossBridgeFillRegistry",
+        "template_header": "boss/foundation/BossBridgeFillRegistry.hpp",
+        "output_header": "BossBridgeFill.hpp",
+    },
     "extrusion_registry": {
         "target": "libslic3r",
         "alias": "BossExtrusionFeatures",

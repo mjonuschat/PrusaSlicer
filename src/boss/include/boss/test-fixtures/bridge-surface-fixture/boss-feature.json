@@ -1,0 +1,22 @@
+{
+  "name": "boss-test-bridge-surface-fixture",
+  "id": 900901,
+  "key": "boss-test-bridge-surface-fixture",
+  "trait": "Slic3r::Boss::Test::BridgeSurfaceFixtureFeature",
+  "header": "boss/test-fixtures/bridge-surface-fixture/BridgeSurfaceFixtureFeature.hpp",
+  "label": "BOSS test bridge-surface fixture",
+  "components": {
+    "slic3r-domain": {
+      "capabilities": ["fdm_config"],
+      "sources": ["slic3r-domain/src/Slic3r/Domain/boss/test_fixtures/BridgeSurfaceFixtureConfig.cpp"]
+    },
+    "libslic3r": {
+      "capabilities": ["bridge_surface"],
+      "sources": ["libslic3r/src/libslic3r/boss/bridge/test_fixtures/BridgeSurfaceFixture.cpp"]
+    }
+  },
+  "config_options": [
+    {"key": "boss_test_bridge_surface_grow", "invalidates": ["posPrepareInfill"]},
+    {"key": "boss_test_bridge_surface_no_filter", "invalidates": ["posPrepareInfill"]}
+  ]
+}
