@@ -1165,7 +1165,7 @@ std::string CoolingBuffer::apply_layer_cooldown(
         const int max_fan_speed            = m_config.max_fan_speed.at(m_current_extruder);
         // Is the fan speed ramp enabled?
         const int full_fan_speed_layer     = m_config.full_fan_speed_layer.at(m_current_extruder);
-        int       disable_fan_first_layers = m_config.disable_fan_first_layers.at(m_current_extruder);
+        const int disable_fan_first_layers = m_config.disable_fan_first_layers.at(m_current_extruder);
         int       fan_speed_new            = m_config.fan_always_on.at(m_current_extruder) ? min_fan_speed : 0;
 
         struct FanSpeedRange
@@ -1175,12 +1175,6 @@ std::string CoolingBuffer::apply_layer_cooldown(
         };
 
         FanSpeedRange requested_fan_speed_limits{fan_speed_new, 100};
-
-        if (disable_fan_first_layers <= 0 && full_fan_speed_layer > 0) {
-            // When ramping up fan speed from disable_fan_first_layers to full_fan_speed_layer, force disable_fan_first_layers above zero,
-            // so there will be a zero fan speed at least at the 1st layer.
-            disable_fan_first_layers = 1;
-        }
 
         if (int(layer_id) >= disable_fan_first_layers) {
             float slowdown_below_layer_time = float(m_config.slowdown_below_layer_time.at(m_current_extruder));
