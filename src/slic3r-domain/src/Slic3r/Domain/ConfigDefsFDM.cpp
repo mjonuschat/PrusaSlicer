@@ -843,6 +843,26 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->max = 1000;
     def->init_fn = init_with(3);
 
+    def = defs.add("first_layer_fan_speed", typeid(int));
+    def->location = Filament;
+    def->overrides_in = Locations{ MacroSlotOverrides };
+    def->label = L("First layer fan speed");
+    def->option_group = ConfigItemDef::OptionGroup::Filament_Cooling_FirstLayers;
+    def->category = ConfigItemDef::Category::Filament_Cooling;
+    def->order = 2;
+    def->gui_type = ConfigItemDef::GUIType::spinbox;
+    def->tooltip = L("Sets the part cooling fan speed for the first layer. "
+                   "This speed replaces all other cooling settings on that layer, including the bridge fan speed. "
+                   "Use a low value to cool a conduction-cooled hotend without hurting bed adhesion. "
+                   "If \"Full fan speed at layer\" is set, the fan ramps from this speed on the first layer "
+                   "to the full speed at that layer."
+                   "\nThis setting has no effect when \"Disable fan for the first\" is above 0."
+                   "\nSet to 0 to turn it off.");
+    def->units = {L("%")};
+    def->min = 0;
+    def->max = 100;
+    def->init_fn = init_with(0);
+
     def = defs.add("dont_support_bridges", typeid(bool));
     def->location = Print;
     def->compatibility_rule = CompatibilityRule::IgnoreOverrides;
