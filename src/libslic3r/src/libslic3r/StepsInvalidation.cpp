@@ -227,6 +227,7 @@ const std::map<std::string, std::vector<Step>> upstream_invalidated_by{
     {"default_tool_print", steps({propagate(psGCodeExport)})},
     {"deretract_speed", steps({propagate(psGCodeExport)})},
     {"disable_fan_first_layers", steps({propagate(psGCodeExport)})},
+    {"first_layer_fan_speed", steps({propagate(psGCodeExport)})},
     {"dont_support_bridges", steps({propagate(posSupportMaterial)})},
     {"draft_shield", steps({propagate(psSkirtBrim)})},
     {"duplicate_distance", steps({propagate(psGCodeExport)})},
