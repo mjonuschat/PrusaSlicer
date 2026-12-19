@@ -57,6 +57,7 @@ Notes:
 | Aligned rear seam placement | `8f3ed9bc7b` ("Aligned back") | SoftFever, 2025-07-29 | #10255 |
 | Fuzzy skin structured noise | `fd0b2547f2` | Nick Johnson, 2025-01-27 | #7678 |
 | Z-hop surface filtering (`retract_lift_enforce`) | `2a478ab4f9` (BambuStudio feature, via BS1.7.4 merge) | SoftFever, 2023-08-26 | — |
+| First layer fan speed (`initial_layer_fan_speed`, BOSS key `first_layer_fan_speed`) | `3c8c667dbd` | Ioannis Giannakas, 2026-06-30 | #14270 |
 
 Notes:
 - **Fuzzy skin structured noise**: BOSS reimplemented with FastNoiseLite (MIT,
