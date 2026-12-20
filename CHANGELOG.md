@@ -21,6 +21,8 @@ lost during the rebase and squash based workflow.
 - Fan Ramp: the fan was always off on the first layer when "Full fan speed at
   layer" was set, even with "Disable fan for the first" at 0. The ramp now starts
   on the first layer. G-code changes for profiles with this combination.
+- Upload to Printer Host: fixes the upload dialog forgetting the directory of the
+  last upload.
 
 ### Ported
 
