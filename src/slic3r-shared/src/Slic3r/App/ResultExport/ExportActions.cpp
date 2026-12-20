@@ -142,6 +142,7 @@ std::function<void()> upload_gcode_to_print_host(Biz::ProjectInteractor& project
 
             ExportPathSelect::show_upload_modal_dialog(
                 *pi_raw,
+                print_host_config->uuid,
                 Biz::PrintHost::get_post_upload_actions(payload->type),
                 [pi_raw, print_host_config](
                     const std::string& file_path,

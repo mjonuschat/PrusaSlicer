@@ -58,6 +58,31 @@ void AppSettingsAdvanced::toggle_printer_favorite_preset(
     }
 }
 
+std::string AppSettingsAdvanced::proposed_upload_path(
+    const std::string& print_host_uuid,
+    const std::string& filename
+) const
+{
+    const auto it = upload_directories.find(print_host_uuid);
+    return it == upload_directories.end() ? filename : it->second + filename;
+}
+
+void AppSettingsAdvanced::remember_upload_path(
+    const std::string& print_host_uuid,
+    const std::string& upload_path
+)
+{
+    const size_t last_slash = upload_path.rfind('/');
+    if (last_slash == std::string::npos) {
+        upload_directories.erase(print_host_uuid);
+    } else {
+        upload_directories[print_host_uuid] = upload_path.substr(0, last_slash + 1);
+    }
+    if (changed_callback) {
+        changed_callback();
+    }
+}
+
 void AppSettingsAdvanced::toggle_material_favorite_preset(const std::string& id)
 {
     if (material_favorite_presets.contains(id)) {
@@ -149,7 +174,8 @@ void to_json(
         {"printer_favorite_presets", app_settings_advanced.printer_favorite_presets},
         {"material_favorite_presets", app_settings_advanced.material_favorite_presets},
         {"recent_projects", app_settings_advanced.recent_projects},
-        {"pinned_dialogs", pinned_dialogs_to_json(app_settings_advanced.pinned_dialogs)}
+        {"pinned_dialogs", pinned_dialogs_to_json(app_settings_advanced.pinned_dialogs)},
+        {"upload_directories", app_settings_advanced.upload_directories}
     };
 }
 
@@ -169,6 +195,14 @@ void from_json(
                 pinned_dialogs_from_json(json_value.at("pinned_dialogs"));
         } catch (const nlohmann::json::exception& e) {
             SPDLOG_WARN("Dropping invalid pinned_dialogs: {}", e.what());
+        }
+    }
+
+    if (json_value.contains("upload_directories")) {
+        try {
+            json_value.at("upload_directories").get_to(app_settings_advanced.upload_directories);
+        } catch (const nlohmann::json::exception& e) {
+            SPDLOG_WARN("Dropping invalid upload_directories: {}", e.what());
         }
     }
 
