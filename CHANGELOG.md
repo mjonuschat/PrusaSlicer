@@ -23,6 +23,11 @@ lost during the rebase and squash based workflow.
   on the first layer. G-code changes for profiles with this combination.
 - Upload to Printer Host: fixes the upload dialog forgetting the directory of the
   last upload.
+- Arrange: fixes "Some objects could not be arranged" for objects whose geometry is far from
+  their origin, for example STEP files imported onto a later bed, including projects saved
+  that way.
+- STEP Import: fixes STEP files imported onto a bed far from the origin storing the bed
+  position in their geometry instead of in the instance.
 
 ### Ported
 
