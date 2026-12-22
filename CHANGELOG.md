@@ -28,6 +28,8 @@ lost during the rebase and squash based workflow.
   that way.
 - STEP Import: fixes STEP files imported onto a bed far from the origin storing the bed
   position in their geometry instead of in the instance.
+- Solid Infill: fixes internal solid infill being ordered after sparse infill on the
+  same layer. The fill order now matches PrusaSlicer.
 
 ### Ported
 
