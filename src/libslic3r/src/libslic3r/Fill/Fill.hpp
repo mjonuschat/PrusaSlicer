@@ -25,6 +25,9 @@ struct SurfaceFillParams
     unsigned int extruder = 0;
     // Infill pattern, adjusted for the density etc.
     Domain::InfillPattern pattern = Domain::InfillPattern(0);
+    // An internal solid fill that no BOSS solid-fill policy decided. It keeps
+    // upstream's pattern as a sort key and becomes ipEnsuring after the grouping.
+    bool ensuring_after_grouping = false;
     // in unscaled coordinates
     double spacing = 0.;
     // Angle as provided by the region config, in radians.

@@ -70,6 +70,7 @@ bool SurfaceFillParams::operator<(const SurfaceFillParams &rhs) const {
 
 	RETURN_COMPARE_NON_EQUAL(extruder);
 	RETURN_COMPARE_NON_EQUAL_TYPED(unsigned, pattern);
+	RETURN_COMPARE_NON_EQUAL_TYPED(unsigned, ensuring_after_grouping);
 	RETURN_COMPARE_NON_EQUAL(spacing);
 	RETURN_COMPARE_NON_EQUAL(angle);
 	RETURN_COMPARE_NON_EQUAL(density);
@@ -85,6 +86,7 @@ bool SurfaceFillParams::operator<(const SurfaceFillParams &rhs) const {
 bool SurfaceFillParams::operator==(const SurfaceFillParams &rhs) const {
 	return  this->extruder 			== rhs.extruder 		&&
 			this->pattern 			== rhs.pattern 			&&
+			this->ensuring_after_grouping == rhs.ensuring_after_grouping &&
 			this->spacing 			== rhs.spacing 			&&
 			this->angle   			== rhs.angle   			&&
 			this->bridge   			== rhs.bridge   		&&
@@ -100,13 +102,12 @@ static inline bool fill_type_monotonic(Domain::InfillPattern pattern)
 	return pattern == Domain::InfillPattern::ipMonotonic || pattern == Domain::InfillPattern::ipMonotonicLines;
 }
 
-static Domain::InfillPattern resolve_internal_solid_pattern(const Slic3r::Boss::SolidFillPolicyContext &ctx)
+// The pattern a BOSS solid-fill policy chooses for an internal solid fill, if any.
+static std::optional<Domain::InfillPattern> policy_internal_solid_pattern(const Slic3r::Boss::SolidFillPolicyContext &ctx)
 {
 	if (Slic3r::Boss::BossSolidFillPolicy::force_ensuring(ctx))
 		return Domain::InfillPattern::ipEnsuring;
-	if (auto pattern = Slic3r::Boss::BossSolidFillPolicy::preferred_pattern(ctx))
-		return *pattern;
-	return Domain::InfillPattern::ipEnsuring;
+	return Slic3r::Boss::BossSolidFillPolicy::preferred_pattern(ctx);
 }
 
 std::vector<SurfaceFill> group_fills(const Layer &layer)
@@ -131,6 +132,7 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 		        bool     is_bridge 	    = layer.id() > 0 && surface.is_bridge();
 		        params.extruder 	 = layerm.region().extruder(extrusion_role);
 		        params.pattern 		 = layerm.region().extruder_config_value<Domain::InfillPattern>("fill_pattern", extrusion_role);
+		        params.ensuring_after_grouping = false;
 		        params.density       = float(region.extruder_config_value<Domain::Percentage>("fill_density", FlowRole::frInfill).value);
 
 		        if (surface.is_solid()) {
@@ -142,14 +144,18 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 		                if (Slic3r::Boss::BossSolidFillPolicy::skip_narrow_top_bottom(
 		                        {region_config, ExPolygons{surface.expolygon}, layerm.flow(frSolidInfill).scaled_width()}))
 		                    continue;
-		            } else if (is_bridge) {
+		            } else {
 		                params.pattern = fill_type_monotonic(region_config.get<Domain::InfillPattern>("top_fill_pattern"))
 		                    ? Domain::InfillPattern::ipMonotonic : Domain::InfillPattern::ipRectilinear;
-		                if (auto pattern = Slic3r::Boss::BossBridgeFill::bridge_pattern({region, surface}))
+		                if (is_bridge) {
+		                    if (auto pattern = Slic3r::Boss::BossBridgeFill::bridge_pattern({region, surface}))
+		                        params.pattern = *pattern;
+		                } else if (auto pattern = policy_internal_solid_pattern(
+		                               {region_config, ExPolygons{surface.expolygon}, layerm.flow(frSolidInfill).scaled_width()})) {
 		                    params.pattern = *pattern;
-		            } else {
-		                params.pattern = resolve_internal_solid_pattern(
-		                    {region_config, ExPolygons{surface.expolygon}, layerm.flow(frSolidInfill).scaled_width()});
+		                } else {
+		                    params.ensuring_after_grouping = true;
+		                }
 		            }
 		        } else if (params.density <= 0)
 		            continue;
@@ -306,8 +312,10 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 	        if (internal_solid_fill == nullptr) {
 	        	// Produce another solid fill.
 		        params.extruder 	 = layerm.region().extruder(frSolidInfill);
-	            params.pattern 		 = resolve_internal_solid_pattern(
-	                {layerm.region().config(), extensions, layerm.flow(frSolidInfill).scaled_width()});
+	            params.pattern 		 = policy_internal_solid_pattern(
+	                {layerm.region().config(), extensions, layerm.flow(frSolidInfill).scaled_width()})
+	                .value_or(Domain::InfillPattern::ipEnsuring);
+	            params.ensuring_after_grouping = false;
 	            params.density 		 = 100.f;
 		        params.extrusion_role = ExtrusionRole::InternalInfill;
 		        params.angle 		= float(deg2rad(layerm.region().config().get<double>("fill_angle")));
@@ -325,6 +333,12 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 	        }
 		}
     }
+
+    for (SurfaceFill &fill : surface_fills)
+        if (fill.params.ensuring_after_grouping) {
+            fill.params.pattern = Domain::InfillPattern::ipEnsuring;
+            fill.params.ensuring_after_grouping = false;
+        }
 
     return surface_fills;
 }
