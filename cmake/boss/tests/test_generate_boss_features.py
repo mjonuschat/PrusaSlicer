@@ -902,6 +902,25 @@ class VendoredEmissionTests(unittest.TestCase):
             self.assertIn("vendor/boss-test-vendor", content)
             self.assertIn("target_link_libraries(libslic3r PRIVATE boss-test-vendor)", content)
 
+    def test_l10n_files_list_the_header_and_sources_but_not_vendored_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._one(tmp)
+            manifest = gbf.validate_manifest(path, json.loads(path.read_text(encoding="utf-8")))
+
+            list_path = gbf.emit_l10n_files([manifest], Path(tmp) / "generated")
+            self.assertEqual(
+                list_path.read_text(encoding="utf-8").splitlines(),
+                [
+                    "src/boss/include/boss/test-fixtures/vendored-fixture/VendoredFixtureFeature.hpp",
+                    "src/libslic3r/src/libslic3r/boss/test_fixtures/VendoredFixture.cpp",
+                ],
+            )
+
+    def test_l10n_files_list_is_empty_without_manifests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            list_path = gbf.emit_l10n_files([], Path(tmp) / "generated")
+            self.assertEqual(list_path.read_text(encoding="utf-8"), "")
+
     def test_vendored_entry_not_linked_into_other_targets(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = self._one(tmp)

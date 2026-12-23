@@ -912,6 +912,20 @@ def emit_sources_cmake(manifests: list[Manifest], target: str, output_dir: Path)
     return cmake_path
 
 
+def emit_l10n_files(manifests: list[Manifest], output_dir: Path) -> Path:
+    """Lists every feature's own header and sources, relative to the repo
+    root, so xgettext reads them without a per-feature edit of list.txt."""
+    files: set[str] = set()
+    for manifest in manifests:
+        files.add(f"src/boss/include/{manifest.header}")
+        for spec in manifest.components.values():
+            files.update(f"src/{src}" for src in spec.get("sources", []))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    list_path = output_dir / "l10n-files.txt"
+    write_if_changed(list_path, "".join(f"{name}\n" for name in sorted(files)))
+    return list_path
+
+
 def emit_vendored_cmake(manifests: list[Manifest], target: str, output_dir: Path) -> Path:
     # Guarded by `if (NOT TARGET ...)`: the same vendored entry can appear in
     # more than one target's vendored.cmake (a manifest's components can
@@ -979,6 +993,7 @@ def generate(features_dir: Path, output_dir: Path) -> int:
     for target in targets:
         emit_sources_cmake(manifests, target, output_dir)
         emit_vendored_cmake(manifests, target, output_dir)
+    emit_l10n_files(manifests, output_dir)
 
     return 0
 

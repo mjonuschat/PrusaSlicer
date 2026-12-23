@@ -31,7 +31,6 @@
 #include "Slic3r/Domain/ConfigDef.hpp"
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/ConfigDefUtils.hpp"
-#include "boss/foundation/BossL.hpp"
 #include "boss/foundation/BossRegistryCommon.hpp"
 
 namespace Slic3r {
@@ -112,7 +111,7 @@ private:
     static void register_feature_choices(Domain::ConfigDefinitions& defs)
     {
         const std::string key{Feature::key};
-        const std::string label{BossL(std::string(Feature::label))};
+        const std::string label{Feature::label};
 
         Domain::append_enum_choice(defs, "fill_pattern", Feature::id, key, label);
         if constexpr (SolidFillEligible<Feature>::value) {

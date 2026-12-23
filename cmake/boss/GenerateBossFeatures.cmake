@@ -36,6 +36,11 @@ function(boss_generate_features)
         message(FATAL_ERROR "BOSS feature generation failed:\n${_boss_generate_error}")
     endif ()
 
+    if (TARGET gettext_make_pot)
+        file(STRINGS "${_output_dir}/l10n-files.txt" _boss_l10n_files)
+        set_property(TARGET gettext_make_pot PROPERTY BOSS_L10N_FILES ${_boss_l10n_files})
+    endif ()
+
     set(BOSS_GENERATED_DIR "${_output_dir}" CACHE INTERNAL "BOSS generated composition output directory")
     set(BOSS_GENERATED_INCLUDE_DIR "${_output_dir}/include" CACHE INTERNAL
         "Shared include root for every generated BOSS composition header")
