@@ -23,7 +23,8 @@
             "cacheVariables": {
                 "CMAKE_OSX_ARCHITECTURES": "arm64",
                 "CMAKE_OSX_DEPLOYMENT_TARGET": "11.3",
-                "CMAKE_MACOSX_RPATH": "ON"
+                "CMAKE_MACOSX_RPATH": "ON",
+                "CMAKE_PROJECT_PrusaSlicer_INCLUDE": "${sourceDir}/cmake/boss/macos_lto_debug_symbols.cmake"
             }
         },
         {
@@ -33,7 +34,8 @@
             "cacheVariables": {
                 "CMAKE_OSX_ARCHITECTURES": "x86_64",
                 "CMAKE_OSX_DEPLOYMENT_TARGET": "11.3",
-                "CMAKE_MACOSX_RPATH": "ON"
+                "CMAKE_MACOSX_RPATH": "ON",
+                "CMAKE_PROJECT_PrusaSlicer_INCLUDE": "${sourceDir}/cmake/boss/macos_lto_debug_symbols.cmake"
             }
         },
         {
