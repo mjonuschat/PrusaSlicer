@@ -8,7 +8,7 @@
 #   cmake -P build.cmake -- --arch x86_64        # Override architecture
 #   cmake -P build.cmake -- --build-type Debug   # Override build type
 #   cmake -P build.cmake -- --no-tests           # Skip building unit tests
-#   cmake -P build.cmake -- --os macos --toolchain <file>  # Cross-compile for macOS (Linux host)
+#   cmake -P build.cmake -- --os macos --arch arm64 --toolchain <file>  # Cross-compile for macOS (Linux host)
 
 cmake_minimum_required(VERSION 3.21)
 
