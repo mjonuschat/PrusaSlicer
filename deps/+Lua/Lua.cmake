@@ -1,4 +1,16 @@
-if(MSVC)
+# Empty: the make-based builds have no configure step.
+set(LUA_CONFIGURE_CMD "")
+
+if(MSVC AND NOT CMAKE_HOST_WIN32)
+    set(LUA_PATCH_CMD ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_LIST_DIR}/cross/CMakeLists.txt ./CMakeLists.txt)
+    set(LUA_CONFIGURE_CMD ${CMAKE_COMMAND} -S . -B cross-build -G ${CMAKE_GENERATOR}
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+        -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+        -DCMAKE_INSTALL_PREFIX=${${PROJECT_NAME}_DEP_INSTALL_PREFIX}
+    )
+    set(LUA_BUILD_CMD ${CMAKE_COMMAND} --build cross-build)
+    set(LUA_INSTALL_CMD ${CMAKE_COMMAND} --install cross-build)
+elseif(MSVC)
     set(LUA_PATCH_CMD ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_LIST_DIR}/msvc.mak ./msvc.mak)
     set(LUA_BUILD_CMD ${CMAKE_COMMAND} -E env nmake /nologo /f msvc.mak
         "CC=${CMAKE_C_COMPILER}"
@@ -52,7 +64,7 @@ ExternalProject_Add(dep_Lua
         URL_HASH SHA256=4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae
         DOWNLOAD_DIR ${${PROJECT_NAME}_DEP_DOWNLOAD_DIR}/Lua
         BUILD_IN_SOURCE ON
-        CONFIGURE_COMMAND ""
+        CONFIGURE_COMMAND "${LUA_CONFIGURE_CMD}"
         PATCH_COMMAND ${LUA_PATCH_CMD}
         BUILD_COMMAND ${LUA_BUILD_CMD}
         INSTALL_COMMAND ${LUA_INSTALL_CMD}
