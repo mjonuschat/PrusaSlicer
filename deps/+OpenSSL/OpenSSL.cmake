@@ -1,3 +1,19 @@
+# A Windows cross build cannot run OpenSSL's nmake build. It installs prebuilt
+# static libraries, which the toolchain file points at.
+if (MSVC AND NOT CMAKE_HOST_WIN32)
+    if (NOT EXISTS "${BOSS_PREBUILT_OPENSSL}/VERSION")
+        message(FATAL_ERROR "OpenSSL: no prebuilt libraries at BOSS_PREBUILT_OPENSSL='${BOSS_PREBUILT_OPENSSL}'")
+    endif ()
+    file(STRINGS "${BOSS_PREBUILT_OPENSSL}/VERSION" _openssl_version LIMIT_COUNT 1)
+    set(_prefix ${${PROJECT_NAME}_DEP_INSTALL_PREFIX})
+    add_custom_target(dep_OpenSSL
+        COMMAND ${CMAKE_COMMAND} -E echo "OpenSSL ${_openssl_version} (prebuilt)"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${BOSS_PREBUILT_OPENSSL}/include" "${_prefix}/include"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${BOSS_PREBUILT_OPENSSL}/lib" "${_prefix}/lib"
+        VERBATIM)
+    return()
+endif ()
+
 include(ProcessorCount)
 ProcessorCount(NPROC)
 

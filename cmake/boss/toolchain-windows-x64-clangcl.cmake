@@ -33,6 +33,9 @@ set(CMAKE_RC_FLAGS_INIT "/C 1252 /I ${_sdk}/sdk/include/um /I ${_sdk}/sdk/includ
 set(WIN10SDK_PATH "${_sdk}/sdk" CACHE PATH "Windows SDK root")
 set(SLIC3R_PCH OFF CACHE BOOL "Precompiled headers are not supported with MSVC")
 
+# Static OpenSSL libraries that deps/+OpenSSL installs instead of building.
+set(BOSS_PREBUILT_OPENSSL /opt/openssl-win64 CACHE PATH "Prebuilt OpenSSL")
+
 # cl.exe compiles C++ exceptions and these intrinsics without further flags;
 # clang-cl needs both named. SSE4.1 is the CPU baseline of this build.
 add_compile_options(
