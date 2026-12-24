@@ -1,7 +1,16 @@
 function(slic3r_link_resources _target _resources_dir)
     file(TO_NATIVE_PATH "${_resources_dir}" _resources_dir_native)
 
-    if (WIN32)
+    if (WIN32 AND NOT CMAKE_HOST_WIN32)
+        # Cross build: the host has no junctions. The link only serves the build
+        # tree; cmake/boss/pack-windows-portable.cmake copies the directory.
+        add_custom_command(TARGET ${_target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E create_symlink "${_resources_dir}" "${CMAKE_CURRENT_BINARY_DIR}/resources"
+                COMMENT "Symlinking the resources directory into the build tree"
+                VERBATIM
+        )
+
+    elseif (WIN32)
         if (CMAKE_CONFIGURATION_TYPES)
             foreach (CONF ${CMAKE_CONFIGURATION_TYPES})
                 file(TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CONF}" WIN_CONF_OUTPUT_DIR)

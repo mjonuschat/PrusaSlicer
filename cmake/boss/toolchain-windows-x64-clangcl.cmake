@@ -46,6 +46,15 @@ add_compile_options(
 # is set, and then the two definitions collide.
 add_compile_definitions(__PRFCHWINTRIN_H)
 
+# Noise on every file: flags meant for another compiler driver (/MP,
+# -fsigned-char; char is signed on x86_64 anyway) and include names whose case
+# differs from the file, which fetch-sdk.sh covers where it matters.
+add_compile_options(
+    "$<$<COMPILE_LANGUAGE:C,CXX>:-Wno-unused-command-line-argument>"
+    "$<$<COMPILE_LANGUAGE:C,CXX>:-Wno-unknown-argument>"
+    "$<$<COMPILE_LANGUAGE:C,CXX>:/clang:-Wno-nonportable-include-path>"
+)
+
 # Set by build.cmake for the dependencies, whose own warning flags amount to
 # /Wall, which clang-cl reads as every warning there is.
 if(DEFINED ENV{BOSS_CROSS_QUIET})

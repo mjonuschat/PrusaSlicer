@@ -269,7 +269,10 @@ if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR "${CMAKE_CXX_COMPILER_ID}" MATC
         -fsigned-char
     )
 
-    if (NOT MINGW)
+    if (MSVC)
+        # clang-cl reads -Wall as every warning there is; its default level
+        # stays in place.
+    elseif (NOT MINGW)
         add_compile_options(-Wall)
     else()
         add_compile_options(-Wa,-mbig-obj)
