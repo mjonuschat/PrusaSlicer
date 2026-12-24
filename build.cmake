@@ -8,12 +8,15 @@
 #   cmake -P build.cmake -- --arch x86_64        # Override architecture
 #   cmake -P build.cmake -- --build-type Debug   # Override build type
 #   cmake -P build.cmake -- --no-tests           # Skip building unit tests
+#   cmake -P build.cmake -- --os macos --toolchain <file>  # Cross-compile for macOS (Linux host)
 
 cmake_minimum_required(VERSION 3.21)
 
 # --- Parse arguments ---
 set(BUILD_TARGET "all")
 set(BUILD_ARCH "")
+set(BUILD_OS "")
+set(BUILD_TOOLCHAIN_FILE "")
 set(BUILD_TYPE "Release")
 set(BUILD_TESTS "ON")
 
@@ -26,6 +29,14 @@ while(_i LESS ${CMAKE_ARGC})
     elseif(_arg STREQUAL "--arch")
         math(EXPR _i "${_i} + 1")
         set(BUILD_ARCH "${CMAKE_ARGV${_i}}")
+    elseif(_arg STREQUAL "--os")
+        math(EXPR _i "${_i} + 1")
+        set(BUILD_OS "${CMAKE_ARGV${_i}}")
+    elseif(_arg STREQUAL "--toolchain")
+        math(EXPR _i "${_i} + 1")
+        # Absolute: the deps and the app configure in different directories.
+        get_filename_component(BUILD_TOOLCHAIN_FILE "${CMAKE_ARGV${_i}}"
+            ABSOLUTE BASE_DIR "${CMAKE_CURRENT_BINARY_DIR}")
     elseif(_arg STREQUAL "--build-type")
         math(EXPR _i "${_i} + 1")
         set(BUILD_TYPE "${CMAKE_ARGV${_i}}")
@@ -42,29 +53,43 @@ set(BUILD_DIR "${SOURCE_DIR}/build")
 set(INSTALL_DIR "${BUILD_DIR}/PrusaSlicer")
 set(DEPS_PREFIX "${DEPS_DESTDIR}/usr/local")
 
-cmake_host_system_information(RESULT HOST_OS QUERY OS_NAME)
 cmake_host_system_information(RESULT HOST_ARCH QUERY OS_PLATFORM)
 
 if(NOT BUILD_ARCH)
     set(BUILD_ARCH "${HOST_ARCH}")
 endif()
 
+# Target OS defaults to the host. Override with --os to cross-compile.
+if(NOT BUILD_OS)
+    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+        set(BUILD_OS "macos")
+    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+        set(BUILD_OS "windows")
+    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+        set(BUILD_OS "linux")
+    else()
+        message(FATAL_ERROR "Unsupported platform: ${CMAKE_HOST_SYSTEM_NAME}")
+    endif()
+endif()
+
+if(NOT BUILD_OS STREQUAL "macos" AND NOT BUILD_OS STREQUAL "windows" AND NOT BUILD_OS STREQUAL "linux")
+    message(FATAL_ERROR "Unsupported --os: ${BUILD_OS} (expected macos, windows, or linux)")
+endif()
+
 # Determine preset name
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+if(BUILD_OS STREQUAL "macos")
     if(BUILD_ARCH STREQUAL "aarch64")
         set(BUILD_ARCH "arm64")
     endif()
     set(PRESET "macos-${BUILD_ARCH}")
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+elseif(BUILD_OS STREQUAL "windows")
     set(PRESET "windows-x64")
-elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+elseif(BUILD_OS STREQUAL "linux")
     if(BUILD_ARCH STREQUAL "aarch64" OR BUILD_ARCH STREQUAL "arm64")
         set(PRESET "linux-aarch64")
     else()
         set(PRESET "linux-x86_64")
     endif()
-else()
-    message(FATAL_ERROR "Unsupported platform: ${CMAKE_HOST_SYSTEM_NAME}")
 endif()
 
 # Determine parallel job count
@@ -74,6 +99,10 @@ message(STATUS "Platform:  ${CMAKE_HOST_SYSTEM_NAME}")
 message(STATUS "Arch:      ${BUILD_ARCH}")
 message(STATUS "Preset:    ${PRESET}")
 message(STATUS "Target:    ${BUILD_TARGET}")
+message(STATUS "OS:        ${BUILD_OS}")
+if(BUILD_TOOLCHAIN_FILE)
+    message(STATUS "Toolchain: ${BUILD_TOOLCHAIN_FILE}")
+endif()
 message(STATUS "Jobs:      ${NCORES}")
 
 # --- Helper: run a command and abort on failure ---
@@ -103,18 +132,25 @@ if(BUILD_TARGET STREQUAL "all" OR BUILD_TARGET STREQUAL "deps")
         -DPrusaSlicer_deps_PACKAGE_EXCLUDES=sentry
     )
 
-    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    if(BUILD_OS STREQUAL "windows")
         list(APPEND DEPS_CMAKE_ARGS -GNinja)
         list(APPEND DEPS_CMAKE_ARGS "-DCMAKE_TOOLCHAIN_FILE=${SOURCE_DIR}/cmake/toolchain-msvc-ninja.cmake")
     endif()
 
-    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+    if(BUILD_OS STREQUAL "macos")
         list(APPEND DEPS_CMAKE_ARGS
             -DOPENSSL_ARCH=darwin64-${BUILD_ARCH}-cc
             -DCMAKE_OSX_ARCHITECTURES:STRING=${BUILD_ARCH}
             -DCMAKE_OSX_DEPLOYMENT_TARGET=11.3
         )
-        list(APPEND DEPS_CMAKE_ARGS "-DCMAKE_TOOLCHAIN_FILE=${SOURCE_DIR}/cmake/toolchain-macos-disable-icu.cmake")
+        if(BUILD_TOOLCHAIN_FILE)
+            # Cross build. The environment variable reaches deps that run
+            # their own cmake command and drop the argument (zstd).
+            list(APPEND DEPS_CMAKE_ARGS "-DCMAKE_TOOLCHAIN_FILE=${BUILD_TOOLCHAIN_FILE}")
+            set(ENV{CMAKE_TOOLCHAIN_FILE} "${BUILD_TOOLCHAIN_FILE}")
+        else()
+            list(APPEND DEPS_CMAKE_ARGS "-DCMAKE_TOOLCHAIN_FILE=${SOURCE_DIR}/cmake/toolchain-macos-disable-icu.cmake")
+        endif()
     endif()
 
     # Configure deps
@@ -153,12 +189,16 @@ if(BUILD_TARGET STREQUAL "all" OR BUILD_TARGET STREQUAL "slicer" OR BUILD_TARGET
     # "${CMAKE_INSTALL_PREFIX}/..." rather than a relative path, which bakes
     # in an absolute destination at configure time that --install --prefix
     # cannot relocate afterward.
-    run_command(
+    set(_slicer_configure_args
         ${CMAKE_COMMAND} --preset ${PRESET}
         "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
         "-DCMAKE_INSTALL_PREFIX=${INSTALL_DIR}"
         "-DSLIC3R_BUILD_TESTS=${BUILD_TESTS}"
     )
+    if(BUILD_TOOLCHAIN_FILE)
+        list(APPEND _slicer_configure_args "-DCMAKE_TOOLCHAIN_FILE=${BUILD_TOOLCHAIN_FILE}")
+    endif()
+    run_command(${_slicer_configure_args})
 
     # Build
     message(STATUS "Building slicer...")
@@ -193,7 +233,7 @@ if(BUILD_TARGET STREQUAL "install")
     # -- matching 2.9.x's own install(TARGETS ... BUNDLE DESTINATION
     # "${CMAKE_INSTALL_BINDIR}") convention, which put the bundle in bin/
     # too.
-    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+    if(BUILD_OS STREQUAL "macos")
         # An earlier run's bundle still owns Contents/Resources, and
         # file(RENAME) refuses to replace a non-empty directory. The install
         # above re-stages everything the bundle holds, so drop it and rebuild
@@ -212,7 +252,7 @@ if(BUILD_TARGET STREQUAL "install")
     endif()
 
     # Clean up .DS_Store files on macOS
-    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+    if(BUILD_OS STREQUAL "macos")
         file(GLOB_RECURSE _ds_store "${INSTALL_DIR}/.DS_Store")
         if(_ds_store)
             file(REMOVE ${_ds_store})
