@@ -99,6 +99,8 @@ if(BUILD_TARGET STREQUAL "all" OR BUILD_TARGET STREQUAL "deps")
     set(DEPS_CMAKE_ARGS
         -DDESTDIR=${DEPS_DESTDIR}
         -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
+        # BOSS sets no SLIC3R_SENTRY_DSN, so the app never links sentry.
+        -DPrusaSlicer_deps_PACKAGE_EXCLUDES=sentry
     )
 
     if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
