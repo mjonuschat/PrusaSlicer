@@ -92,8 +92,23 @@ elseif(BUILD_OS STREQUAL "linux")
     endif()
 endif()
 
-# Determine parallel job count
+# Cross-compiling for Windows from another host needs a toolchain file.
+set(WINDOWS_CROSS OFF)
+if(BUILD_OS STREQUAL "windows" AND NOT CMAKE_HOST_WIN32)
+    set(WINDOWS_CROSS ON)
+    if(NOT BUILD_TOOLCHAIN_FILE)
+        message(FATAL_ERROR
+            "--os windows on this host needs --toolchain "
+            "cmake/boss/toolchain-windows-x64-clangcl.cmake")
+    endif()
+endif()
+
+# Determine parallel job count. CMAKE_BUILD_PARALLEL_LEVEL limits it, for the
+# app and for each dependency.
 cmake_host_system_information(RESULT NCORES QUERY NUMBER_OF_LOGICAL_CORES)
+if(DEFINED ENV{CMAKE_BUILD_PARALLEL_LEVEL})
+    set(NCORES "$ENV{CMAKE_BUILD_PARALLEL_LEVEL}")
+endif()
 
 message(STATUS "Platform:  ${CMAKE_HOST_SYSTEM_NAME}")
 message(STATUS "Arch:      ${BUILD_ARCH}")
@@ -130,9 +145,19 @@ if(BUILD_TARGET STREQUAL "all" OR BUILD_TARGET STREQUAL "deps")
         -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
         # BOSS sets no SLIC3R_SENTRY_DSN, so the app never links sentry.
         -DPrusaSlicer_deps_PACKAGE_EXCLUDES=sentry
+        -DDEP_MAX_THREADS=${NCORES}
     )
 
-    if(BUILD_OS STREQUAL "windows")
+    if(WINDOWS_CROSS)
+        list(APPEND DEPS_CMAKE_ARGS
+            -GNinja
+            "-DCMAKE_TOOLCHAIN_FILE=${BUILD_TOOLCHAIN_FILE}"
+            # MSVC builds also build Debug libraries; a cross build ships none.
+            -DDEP_DEBUG=OFF
+        )
+        set(ENV{CMAKE_TOOLCHAIN_FILE} "${BUILD_TOOLCHAIN_FILE}")
+        set(ENV{BOSS_CROSS_QUIET} 1)
+    elseif(BUILD_OS STREQUAL "windows")
         list(APPEND DEPS_CMAKE_ARGS -GNinja)
         list(APPEND DEPS_CMAKE_ARGS "-DCMAKE_TOOLCHAIN_FILE=${SOURCE_DIR}/cmake/toolchain-msvc-ninja.cmake")
     endif()
@@ -165,6 +190,9 @@ if(BUILD_TARGET STREQUAL "all" OR BUILD_TARGET STREQUAL "deps")
     run_command(
         ${CMAKE_COMMAND} --build "${DEPS_BUILD_DIR}" --parallel ${NCORES}
     )
+
+    # The app, built next with --target all, keeps its warnings.
+    unset(ENV{BOSS_CROSS_QUIET})
 
     message(STATUS "Dependencies built successfully.")
 endif()
