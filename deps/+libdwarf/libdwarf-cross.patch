@@ -1,0 +1,11 @@
+--- a/src/lib/libdwarf/libdwarf_private.h
++++ b/src/lib/libdwarf/libdwarf_private.h
+@@ -27,7 +27,7 @@
+ #include <windows.h>
+ typedef SSIZE_T ssize_t;
+ #ifdef _WIN64
+-typedef long long off_t;
++#include <sys/types.h>
+ #else
+ typedef long off_t;
+ #endif

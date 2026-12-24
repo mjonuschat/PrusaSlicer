@@ -62,11 +62,17 @@ add_cmake_project(wxWidgets
 
 
     if (MSVC)
+        # wxWidgets names its library directory after the compiler.
+        if (CMAKE_HOST_WIN32)
+            set(_wx_lib_dir vc_x64_lib)
+        else ()
+            set(_wx_lib_dir clang_x64_lib)
+        endif ()
         # After the build, copy the WebView2Loader.dll into the installation directory.
         # This should probably be done better.
         add_custom_command(TARGET dep_wxWidgets POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy
-                "${CMAKE_CURRENT_BINARY_DIR}/builds/wxWidgets/lib/vc_x64_lib/WebView2Loader.dll"
+                "${CMAKE_CURRENT_BINARY_DIR}/builds/wxWidgets/lib/${_wx_lib_dir}/WebView2Loader.dll"
                 "${${PROJECT_NAME}_DEP_INSTALL_PREFIX}/bin/WebView2Loader.dll")
     endif()
 

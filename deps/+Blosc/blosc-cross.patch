@@ -1,0 +1,10 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -364,7 +364,6 @@ endif()
+ 
+ # packaging
+ if(NOT BLOSC_IS_SUBPROJECT)
+-    include(InstallRequiredSystemLibraries)
+ 
+     set(CPACK_GENERATOR TGZ ZIP)
+     set(CPACK_SOURCE_GENERATOR TGZ ZIP)

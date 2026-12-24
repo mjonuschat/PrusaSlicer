@@ -6,9 +6,16 @@ if (MSVC OR APPLE OR EMSCRIPTEN)
         set(_disable_neon_extension "")
     endif ()
 
+    set(_cross_patch "")
+    if (MSVC AND NOT CMAKE_HOST_WIN32)
+        # libpng decides what to install by the host system, not the target.
+        set(_cross_patch PATCH_COMMAND ${PATCH_CMD} ${CMAKE_CURRENT_LIST_DIR}/png-cross.patch)
+    endif ()
+
     add_cmake_project(PNG
         URL https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.58.zip
         URL_HASH SHA256=ad8fc23d75a76f352989bbec9e905bdfe8f2d2e77b32e4f2070a4bb1849802ee
+        ${_cross_patch}
         EMSCRIPTEN_PORT libpng
 #    EMSCRIPTEN_CMAKE_ARGS
 #        -DCMAKE_CXX_FLAGS=-pthread
