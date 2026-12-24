@@ -1,7 +1,7 @@
 #include "WebViewPlatformUtils.hpp"
 
 #include "Slic3r/App/WX/StringConversions.hpp"
-#include "Slic3r/App/WX/Format.hpp"
+#include "Slic3r/App/WX/format.hpp"
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/Biz/Network/ServerTrust.hpp"
 #include "Slic3r/Biz/Network/ServerTrustStore.hpp"
