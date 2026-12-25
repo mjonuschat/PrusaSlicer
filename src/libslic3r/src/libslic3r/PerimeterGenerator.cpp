@@ -1160,7 +1160,9 @@ void PerimeterGenerator::process_arachne(
             // two or more loops?
             perimeter_spacing;
 
-    inset = coord_t(scale_(params.config.get<std::vector<Domain::FloatOrPercentage>>("infill_overlap").at(extruder_id).get_abs_value(unscale<double>(inset))));
+    // Only apply infill overlap if we actually have one perimeter.
+    if (inset > 0)
+        inset = coord_t(scale_(params.config.get<std::vector<Domain::FloatOrPercentage>>("infill_overlap").at(extruder_id).get_abs_value(unscale<double>(inset))));
     Polygons pp;
     for (ExPolygon &ex : infill_contour) {
         Slic3r::append(pp, Algorithms::ExPolygon::simplify_to_polygons(ex, params.scaled_resolution));
