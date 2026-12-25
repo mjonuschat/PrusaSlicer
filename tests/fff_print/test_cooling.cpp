@@ -185,6 +185,138 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
     }
 }
 
+SCENARIO("Fan ramp honors disable_fan_first_layers", "[Cooling]") {
+    const std::string gcode1 = "G1 X100 E1 F3000\n";
+    const double print_time1 = 100. / (3000. / 60.);
+
+    TestConfig config;
+    config.filament[0].items.opt("cooling").set(true);
+    config.filament[0].items.opt("fan_always_on").set(false);
+    config.filament[0].items.opt("max_fan_speed").set(100);
+    config.filament[0].items.opt("bridge_fan_speed").set(100);
+    config.filament[0].items.opt("min_print_speed").set(10.0);
+    // Layer time is below this limit, so the fan target is 100%.
+    config.filament[0].items.opt("fan_below_layer_time").set(int(print_time1 * 10));
+    config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time1 * 5));
+    config.filament[0].items.opt("full_fan_speed_layer").set(4);
+
+    auto fan_for_layer = [&](int layer) {
+        Print print;
+        const auto config_view{config.get_view()};
+        print.set_config(config_view);
+        GCodeGenerator gcodegen{&print};
+        auto buffer = make_cooling_buffer(gcodegen, config_view);
+        std::string gcode;
+        for (int i = 0; i <= layer; ++i)
+            gcode = buffer->process_layer(gcode1, i, true);
+        const size_t pos = gcode.find("M106 S");
+        return pos == gcode.npos ? 0 : int(std::round(std::stod(gcode.substr(pos + 6)) * 100. / 255.));
+    };
+
+    GIVEN("disable_fan_first_layers is 0 and a ramp ends at layer 4") {
+        config.filament[0].items.opt("disable_fan_first_layers").set(0);
+        THEN("the fan starts on layer 0 and rises in equal steps") {
+            REQUIRE(fan_for_layer(0) == 25);
+            REQUIRE(fan_for_layer(1) == 50);
+            REQUIRE(fan_for_layer(2) == 75);
+            REQUIRE(fan_for_layer(3) == 100);
+        }
+    }
+    GIVEN("disable_fan_first_layers is 2 and a ramp ends at layer 4") {
+        config.filament[0].items.opt("disable_fan_first_layers").set(2);
+        THEN("the fan is off for layers 0 and 1, then ramps") {
+            REQUIRE(fan_for_layer(0) == 0);
+            REQUIRE(fan_for_layer(1) == 0);
+            REQUIRE(fan_for_layer(2) == 50);
+            REQUIRE(fan_for_layer(3) == 100);
+        }
+    }
+}
+
+SCENARIO("First layer fan speed", "[Cooling]") {
+    const std::string gcode1 = "G1 X100 E1 F3000\n";
+    const double print_time1 = 100. / (3000. / 60.);
+
+    TestConfig config;
+    config.filament[0].items.opt("cooling").set(true);
+    config.filament[0].items.opt("fan_always_on").set(false);
+    config.filament[0].items.opt("max_fan_speed").set(100);
+    config.filament[0].items.opt("bridge_fan_speed").set(100);
+    config.filament[0].items.opt("min_print_speed").set(10.0);
+    config.filament[0].items.opt("fan_below_layer_time").set(int(print_time1 * 10));
+    config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time1 * 5));
+
+    auto fan_for_layer = [&](int layer) {
+        Print print;
+        const auto config_view{config.get_view()};
+        print.set_config(config_view);
+        GCodeGenerator gcodegen{&print};
+        auto buffer = make_cooling_buffer(gcodegen, config_view);
+        std::string gcode;
+        for (int i = 0; i <= layer; ++i)
+            gcode = buffer->process_layer(gcode1, i, true);
+        const size_t pos = gcode.find("M106 S");
+        return pos == gcode.npos ? 0 : int(std::round(std::stod(gcode.substr(pos + 6)) * 100. / 255.));
+    };
+
+    GIVEN("first_layer_fan_speed is 20 and there is no ramp") {
+        config.filament[0].items.opt("first_layer_fan_speed").set(20);
+        config.filament[0].items.opt("full_fan_speed_layer").set(0);
+        config.filament[0].items.opt("disable_fan_first_layers").set(0);
+        THEN("layer 0 uses the set speed and layer 1 uses normal cooling") {
+            REQUIRE(fan_for_layer(0) == 20);
+            REQUIRE(fan_for_layer(1) == 100);
+        }
+    }
+    GIVEN("first_layer_fan_speed is 20 and a ramp ends at layer 4") {
+        config.filament[0].items.opt("first_layer_fan_speed").set(20);
+        config.filament[0].items.opt("full_fan_speed_layer").set(4);
+        config.filament[0].items.opt("disable_fan_first_layers").set(0);
+        THEN("the ramp starts at the set speed and rises in equal steps") {
+            REQUIRE(fan_for_layer(0) == 20);
+            REQUIRE(fan_for_layer(1) == 47);
+            REQUIRE(fan_for_layer(2) == 73);
+            REQUIRE(fan_for_layer(3) == 100);
+        }
+    }
+    GIVEN("first_layer_fan_speed is 20 and min_fan_speed is 35") {
+        config.filament[0].items.opt("first_layer_fan_speed").set(20);
+        config.filament[0].items.opt("min_fan_speed").set(35);
+        config.filament[0].items.opt("full_fan_speed_layer").set(0);
+        config.filament[0].items.opt("disable_fan_first_layers").set(0);
+        THEN("a dynamic fan request does not change the first layer speed") {
+            Print print;
+            const auto config_view{config.get_view()};
+            print.set_config(config_view);
+            GCodeGenerator gcodegen{&print};
+            auto buffer = make_cooling_buffer(gcodegen, config_view);
+            const std::string gcode = buffer->process_layer(
+                gcode1 + ";_SET_FAN_SPEED30\n" + gcode1, 0, true);
+            REQUIRE(gcode.find("M107") == gcode.npos);
+            REQUIRE(gcode.find("M106 S51") != gcode.npos);
+            REQUIRE(gcode.find("M106 S0") == gcode.npos);
+        }
+    }
+    GIVEN("first_layer_fan_speed is 0") {
+        config.filament[0].items.opt("first_layer_fan_speed").set(0);
+        config.filament[0].items.opt("full_fan_speed_layer").set(0);
+        config.filament[0].items.opt("disable_fan_first_layers").set(0);
+        THEN("layer 0 uses normal cooling") {
+            REQUIRE(fan_for_layer(0) == 100);
+        }
+    }
+    GIVEN("first_layer_fan_speed is 20 and disable_fan_first_layers is 2") {
+        config.filament[0].items.opt("first_layer_fan_speed").set(20);
+        config.filament[0].items.opt("full_fan_speed_layer").set(0);
+        config.filament[0].items.opt("disable_fan_first_layers").set(2);
+        THEN("the option is ignored and the fan stays off for 2 layers") {
+            REQUIRE(fan_for_layer(0) == 0);
+            REQUIRE(fan_for_layer(1) == 0);
+            REQUIRE(fan_for_layer(2) == 100);
+        }
+    }
+}
+
 SCENARIO("Cooling integration tests", "[Cooling]") {
     GIVEN("overhang") {
         TestConfig config;
