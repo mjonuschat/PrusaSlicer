@@ -1109,7 +1109,7 @@ void WipeTower::toolchange_Unload(
     }
 
     const int& number_of_cooling_moves = m_filpar[m_current_tool].cooling_moves;
-    const bool cooling_will_happen = m_semm && number_of_cooling_moves > 0;
+    const bool cooling_will_happen = m_semm && number_of_cooling_moves > 0 && !boss.disable_cooling_moves;
     bool change_temp_later = false;
 
     // Wipe tower should only change temperature with single extruder MM. Otherwise, all temperatures should
@@ -1438,7 +1438,7 @@ float WipeTower::get_ramming_time_step(const size_t tool) const
 bool WipeTower::is_ramming_enabled(const size_t tool) const
 {
     ASSERT(tool < m_filpar.size());
-    return m_semm || m_filpar[tool].multitool_ramming;
+    return !boss.disable_filament_ramming && (m_semm || m_filpar[tool].multitool_ramming);
 }
 
 WipeTower::ToolChangeResult WipeTower::finish_layer()
