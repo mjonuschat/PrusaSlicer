@@ -7,6 +7,7 @@
 #include "libslic3r/libslic3r.h"
 
 #include "libslic3r/ClipperUtils.hpp"
+#include "libslic3r/Fill/Fill.hpp"
 #include "libslic3r/Flow.hpp"
 #include "libslic3r/Layer.hpp"
 #include "libslic3r/Geometry.hpp"
@@ -28,6 +29,32 @@ using Domain::FloatOrPercentage;
 using Domain::Percentage;
 
 bool test_if_solid_surface_filled(const ExPolygon& expolygon, double flow_spacing, double angle = 0, double density = 1.0);
+
+TEST_CASE("Fill grouping resolves percentage speeds", "[Fill][modifier]")
+{
+    TestConfig config;
+    config.print.items.opt("infill_speed").set(80.0);
+    config.print.items.opt("solid_infill_speed").set(FloatOrPercentage{Percentage{50.0}});
+    config.print.items.opt("top_solid_infill_speed").set(FloatOrPercentage{Percentage{50.0}});
+    Print print;
+    Test::init_and_process_print({Test::TestMesh::cube_20x20x20}, print, config);
+
+    bool found_solid = false;
+    bool found_top = false;
+    for (const Layer* layer : print.get_object(0)->layers()) {
+        for (const SurfaceFill& fill : group_fills(*layer)) {
+            if (fill.params.extrusion_role == ExtrusionRole::SolidInfill) {
+                found_solid = true;
+                CHECK(fill.params.role_speed == 40.f);
+            } else if (fill.params.extrusion_role == ExtrusionRole::TopSolidInfill) {
+                found_top = true;
+                CHECK(fill.params.role_speed == 20.f);
+            }
+        }
+    }
+    CHECK(found_solid);
+    CHECK(found_top);
+}
 
 #if 0
 TEST_CASE("Fill: adjusted solid distance") {
@@ -633,4 +660,18 @@ bool test_if_solid_surface_filled(const ExPolygon& expolygon, double flow_spacin
 #endif
 
     return uncovered.empty(); // solid surface is fully filled
+}
+
+TEST_CASE("SurfaceFillParams distinguishes fills with different role speeds", "[Fill]")
+{
+    SurfaceFillParams base;
+    base.bridge = false;
+    base.extrusion_role = ExtrusionRole::InternalInfill;
+    base.role_speed = 40.f;
+
+    SurfaceFillParams modifier = base;
+    modifier.role_speed = 80.f;
+
+    REQUIRE_FALSE(base == modifier);
+    REQUIRE((base < modifier || modifier < base));
 }
