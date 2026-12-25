@@ -48,12 +48,12 @@ jobs:
 
   build_macos:
     name: Build on MacOS
-    uses: mjonuschat/prusaslicer-ci/.github/workflows/build_macos.yml@main
+    uses: mjonuschat/prusaslicer-ci/.github/workflows/cross_macos.yml@main
     secrets: inherit
 
   build_windows:
     name: Build on Windows
-    uses: mjonuschat/prusaslicer-ci/.github/workflows/build_windows.yml@main
+    uses: mjonuschat/prusaslicer-ci/.github/workflows/cross_windows.yml@main
     secrets: inherit
 
   publish:
