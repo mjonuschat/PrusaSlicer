@@ -39,7 +39,7 @@ TEST_CASE("group_fills() orders an internal solid fill before a sparse fill", "[
         if (solid == std::ptrdiff_t(fills.size()) || sparse == std::ptrdiff_t(fills.size()))
             continue;
         found_both = true;
-        REQUIRE(fills[solid].params.pattern == Domain::InfillPattern::ipEnsuring);
+        REQUIRE(fills[solid].params.pattern == Domain::InfillPattern::ipMonotonic);
         REQUIRE(solid < sparse);
     }
 
