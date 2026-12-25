@@ -29,6 +29,12 @@ struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
     contains_printer_favorite_preset(const std::string& id, const std::string& hw_config_id) const;
     bool contains_material_favorite_preset(const std::string& id) const;
 
+    /// Returns @p filename with the directory of the last upload to @p print_host_uuid in front.
+    std::string proposed_upload_path(const std::string& print_host_uuid, const std::string& filename) const;
+    /// Saves the directory part of @p upload_path (up to the last '/') for @p print_host_uuid.
+    /// A path without a '/' clears the saved directory, so the next upload starts with a bare filename.
+    void remember_upload_path(const std::string& print_host_uuid, const std::string& upload_path);
+
     std::optional<Yoga::DialogGeometry> dialog_geometry(const std::string& name) const override;
     void set_dialog_geometry(const std::string& name, const Yoga::DialogGeometry& geometry) override;
     void remove_dialog_geometry(const std::string& name) override;
@@ -37,6 +43,8 @@ struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
     MaterialFavoritePresets material_favorite_presets;
     RecentProjects recent_projects;
     PinnedDialogs pinned_dialogs;
+    /// Print host uuid -> directory of the last upload, with a trailing '/'.
+    std::map<std::string, std::string> upload_directories;
 
     std::function<void()> changed_callback;
 };
