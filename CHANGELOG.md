@@ -18,6 +18,9 @@ lost during the rebase and squash based workflow.
 
 ### Fixed
 
+- Exclude Object for Skirt/Brim: fixes the skirt showing as a solid shape over the whole
+  plate, which hid the objects in Mainsail, Fluidd and KlipperScreen. It is now a thin
+  outline, and Fluidd no longer draws it.
 - Fan Ramp: the fan was always off on the first layer when "Full fan speed at
   layer" was set, even with "Disable fan for the first" at 0. The ramp now starts
   on the first layer. G-code changes for profiles with this combination.
