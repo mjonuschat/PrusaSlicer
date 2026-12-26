@@ -1,4 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <cstdlib>
+#include <regex>
+#include <string>
+#include <vector>
 
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
@@ -55,6 +60,37 @@ std::string slice_model(Domain::Model &model, const TestConfig &config)
     return Test::gcode(print);
 }
 
+std::string definition_line(const std::string& gcode, const std::string& name)
+{
+    const size_t start = gcode.find("EXCLUDE_OBJECT_DEFINE NAME='" + name + "'");
+    REQUIRE(start != std::string::npos);
+    return gcode.substr(start, gcode.find('\n', start) - start);
+}
+
+std::vector<Vec2d> polygon_points(const std::string& line)
+{
+    static const std::regex pair{R"(\[(-?[0-9.]+),(-?[0-9.]+)\])"};
+    std::vector<Vec2d> points;
+    for (std::sregex_iterator it{line.begin(), line.end(), pair}, end; it != end; ++it)
+        points.emplace_back(std::stod((*it)[1]), std::stod((*it)[2]));
+    return points;
+}
+
+// Gives both SVG fill rules: non-zero fills where the winding number is not 0,
+// even-odd where it is odd.
+int winding_number(const std::vector<Vec2d>& polygon, const Vec2d& point)
+{
+    int winding = 0;
+    for (size_t i = 0; i < polygon.size(); ++i) {
+        const Vec2d& a = polygon[i];
+        const Vec2d& b = polygon[(i + 1) % polygon.size()];
+        if ((a.y() <= point.y()) != (b.y() <= point.y())
+            && a.x() + (point.y() - a.y()) / (b.y() - a.y()) * (b.x() - a.x()) > point.x())
+            winding += b.y() > a.y() ? 1 : -1;
+    }
+    return winding;
+}
+
 } // namespace
 
 TEST_CASE(
@@ -77,12 +113,51 @@ TEST_CASE(
     const std::string gcode{slice_model(model, config)};
 
     SECTION("Skirt/Brim and Wipe Tower are declared to the host") {
-        CHECK(gcode.find("EXCLUDE_OBJECT_DEFINE NAME='Skirt_Brim'") != std::string::npos);
+        CHECK(gcode.find("EXCLUDE_OBJECT_DEFINE NAME='ZZ_Skirt_Brim'") != std::string::npos);
         CHECK(gcode.find("EXCLUDE_OBJECT_DEFINE NAME='Wipe_Tower'") != std::string::npos);
     }
 
     SECTION("Skirt/Brim and Wipe Tower are never wrapped as excludable") {
-        CHECK(gcode.find("EXCLUDE_OBJECT_START NAME='Skirt_Brim'") == std::string::npos);
+        CHECK(gcode.find("EXCLUDE_OBJECT_START NAME='ZZ_Skirt_Brim'") == std::string::npos);
         CHECK(gcode.find("EXCLUDE_OBJECT_START NAME='Wipe_Tower'") == std::string::npos);
+    }
+
+    SECTION("Skirt/Brim is a 1 mm ring that leaves the objects uncovered")
+    {
+        const std::vector<Vec2d> ring = polygon_points(definition_line(gcode, "ZZ_Skirt_Brim"));
+        REQUIRE(ring.size() > 6);
+
+        Vec2d min = ring.front();
+        Vec2d max = ring.front();
+        for (const Vec2d& point : ring) {
+            min = min.cwiseMin(point);
+            max = max.cwiseMax(point);
+        }
+        const Vec2d center = (min + max) / 2.;
+
+        CHECK(winding_number(ring, center) == 0);
+
+        // The counter-clockwise outer loop ends where the list returns to its first point.
+        const auto outer_end = std::find(ring.begin() + 1, ring.end(), ring.front());
+        REQUIRE(outer_end != ring.end());
+
+        size_t long_edges = 0;
+        for (auto it = ring.begin(); it != outer_end; ++it) {
+            const Vec2d edge = *(it + 1) - *it;
+            if (edge.norm() < 5.)
+                continue;
+            ++long_edges;
+            const Vec2d middle = *it + edge / 2.;
+            const Vec2d inward = Vec2d{-edge.y(), edge.x()}.normalized();
+            CHECK(std::abs(winding_number(ring, middle + 0.5 * inward)) == 1);
+            CHECK(winding_number(ring, middle + 1.5 * inward) == 0);
+        }
+        CHECK(long_edges >= 4);
+    }
+
+    SECTION("Only Skirt/Brim has no center, so no cancel icon appears inside the ring")
+    {
+        CHECK(definition_line(gcode, "ZZ_Skirt_Brim").find("CENTER=") == std::string::npos);
+        CHECK(definition_line(gcode, "Wipe_Tower").find("CENTER=") != std::string::npos);
     }
 }

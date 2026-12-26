@@ -210,7 +210,13 @@ std::string LabelObjects::all_objects_header() const
         }
     }
     for (const StaticLabelData& label : m_static_label_data)
-        out += "EXCLUDE_OBJECT_DEFINE NAME='" + label.name + "' CENTER=" + label.center + " POLYGON=" + label.polygon + "\n";
+        out += "EXCLUDE_OBJECT_DEFINE NAME='"
+            + label.name
+            + "'"
+            + (label.center.empty() ? "" : " CENTER=" + label.center)
+            + " POLYGON="
+            + label.polygon
+            + "\n";
     out += "\n";
     return out;
 }
