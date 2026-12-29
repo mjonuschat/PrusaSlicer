@@ -356,6 +356,12 @@ void GizmoManager::render_imgui() {
 #endif
 }
 
+bool GizmoManager::cancel_current_tool_action()
+{
+    IToolGizmo* active_tool = current_context().active_tool;
+    return active_tool != nullptr && active_tool->cancel_pending_action();
+}
+
 void GizmoManager::deactivate_current_tool()
 {
     auto& p = current_context();

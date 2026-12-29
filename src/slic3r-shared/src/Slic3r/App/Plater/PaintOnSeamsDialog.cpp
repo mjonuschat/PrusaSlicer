@@ -134,6 +134,8 @@ PaintOnSeamsDialog::PaintOnSeamsDialog() : GizmoWindow()
     m_help_factory.add_item({GizmoHelpFactory::HelpIcon{Render::Icon::MouseRight}}, _u8L("Block"));
     m_help_factory
         .add_item({{"SHIFT"}, GizmoHelpFactory::HelpIcon{Render::Icon::MouseLeft}}, _u8L("Remove"));
+    m_help_factory
+        .add_item({{"CTRL"}, GizmoHelpFactory::HelpIcon{Render::Icon::MouseLeft}}, _u8L("Draw line"));
 }
 
 void PaintOnSeamsDialog::set_brush_radius(const double brush_radius)

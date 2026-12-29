@@ -70,6 +70,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Plater/PaintOnGizmoBase.cpp
         include/Slic3r/App/Plater/PaintOnGizmoHelper.hpp
         src/Slic3r/App/Plater/PaintOnGizmoHelper.cpp
+        include/Slic3r/App/Plater/PaintLine.hpp
+        src/Slic3r/App/Plater/PaintLine.cpp
         include/Slic3r/App/Plater/PaintOnSupportsGizmo.hpp
         src/Slic3r/App/Plater/PaintOnSupportsGizmo.cpp
         include/Slic3r/App/Plater/PaintOnSupportsDialog.hpp
@@ -1766,6 +1768,8 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Scene/MouseBindingScheme.cpp
 
             test/Slic3r/App/Plater/SurfaceMesh.cpp
+            test/Slic3r/App/Plater/PaintLineTests.cpp
+            test/Slic3r/App/Plater/PaintOnDialogTests.cpp
             test/Slic3r/App/Plater/MeshErrorsNotificationTests.cpp
             test/Slic3r/App/Plater/MeshErrorsOverlayTests.cpp
 

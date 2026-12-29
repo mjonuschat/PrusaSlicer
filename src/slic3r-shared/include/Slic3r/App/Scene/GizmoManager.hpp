@@ -117,6 +117,12 @@ public:
      * @{
      */
     void deactivate_current_tool() override;
+
+    /**
+     * @brief Cancels the pending action of the current tool.
+     * @return False when there is no current tool or no pending action.
+     */
+    bool cancel_current_tool_action();
     void activate_tool(ToolType tool) override;
 
     ToolType current_tool_type() const override;

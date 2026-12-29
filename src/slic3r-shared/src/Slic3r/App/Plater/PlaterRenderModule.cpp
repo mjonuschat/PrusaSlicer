@@ -497,7 +497,13 @@ void PlaterRenderModule::register_commands()
         .register_command(
             std::make_unique<UIItemCommand>(
                 CommandName::DeactivateCurrentGizmo,
-                [this]() { m_gizmo_manager->deactivate_current_tool(); },
+                [this]()
+                {
+                    // The first press cancels a pending action, such as a started paint line.
+                    if (!m_gizmo_manager->cancel_current_tool_action()) {
+                        m_gizmo_manager->deactivate_current_tool();
+                    }
+                },
                 UIItemCommandExtraOpts{
                     .keyboard_shortcuts =
                         Platform::KeyboardShortcuts{

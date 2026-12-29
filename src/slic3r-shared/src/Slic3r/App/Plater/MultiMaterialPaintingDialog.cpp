@@ -285,6 +285,10 @@ static ItemPtr help()
         {{"SHIFT"}, GizmoHelpFactory::HelpIcon{Render::Icon::MouseLeft, icon_size, icon_size}},
         _u8L("Remove painted color")
     );
+    help.add_item(
+        {{"CTRL"}, GizmoHelpFactory::HelpIcon{Render::Icon::MouseLeft, icon_size, icon_size}},
+        _u8L("Draw line")
+    );
     help.add_item({{"X"}}, _u8L("Swap colors"));
 
     help.add_item(

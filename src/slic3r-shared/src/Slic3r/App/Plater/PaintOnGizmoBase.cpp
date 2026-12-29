@@ -1,3 +1,7 @@
+///|/ Copyright (c) preFlight 2024 - 2026 oozeBot R&D @oozebot
+///|/
+///|/ PrusaSlicer is released under the terms of the AGPLv3 or higher
+///|/
 #include "Slic3r/App/Plater/PaintOnGizmoBase.hpp"
 
 #include "Slic3r/App/Plater/PaintOnGizmoHelper.hpp"
@@ -90,6 +94,17 @@ float PaintOnGizmoBase::get_cursor_edge_limit() const
 
 bool PaintOnGizmoBase::disable_object_selection() const
 {
+    return true;
+}
+
+bool PaintOnGizmoBase::cancel_pending_action()
+{
+    if (!m_line_start) {
+        return false;
+    }
+
+    m_line_start.reset();
+    m_line_preview.hide();
     return true;
 }
 
@@ -417,6 +432,7 @@ void PaintOnGizmoBase::init_cursors_nodes()
         .init_cursor_node(m_device, scene, *m_cursors_node, m_data_factory);
     m_circle_cursor_render_wrapper.init_cursor_node(m_device, scene, *m_cursors_node);
     m_height_range_cursor_render_wrapper.init_cursor_node(m_device, scene, *m_cursors_node);
+    m_line_preview.init_node(m_device, scene, *m_cursors_node);
 }
 
 void PaintOnGizmoBase::init_clipper_presenters()
@@ -464,6 +480,7 @@ void PaintOnGizmoBase::set_tool_type(ToolType tool_type)
     }
 
     m_tool_type = tool_type;
+    m_line_start.reset();
 
     // Deselect all triangles selected by the previous tool.
     this->seed_fill_unselect_all();
@@ -476,6 +493,7 @@ void PaintOnGizmoBase::set_cursor_type(TriangleSelector::CursorType cursor_type)
     }
 
     m_cursor_type = cursor_type;
+    m_line_start.reset();
 
     // Deselect all triangles selected by the previous cursor.
     this->seed_fill_unselect_all();
@@ -601,6 +619,7 @@ void PaintOnGizmoBase::on_deactivated()
     if (m_button_down != Button::None) {
         this->finish_painting_stroke();
     }
+    m_line_start.reset();
 
     this->release_gizmo_scene_state();
 }
@@ -814,7 +833,12 @@ bool PaintOnGizmoBase::
             TriangleSelector& triangle_selector = triangle_selector_wrapper.triangle_selector();
 
             // Calculate the direction from camera to the hit (in volume coords):
-            Vec3f camera_pos = (trafo_matrix.inverse() * ctx.pick_ray().origin).cast<float>();
+            const Scene::Camera& camera = m_scene_presenter.scene().camera();
+            // Not ctx.pick_ray(): a painted line passes positions that are not under the mouse.
+            const Vec3d ray_origin =
+                camera.ray_at(gizmo_event.mouse_position.x(), gizmo_event.mouse_position.y())
+                    .origin;
+            Vec3f camera_pos = (trafo_matrix.inverse() * ray_origin).cast<float>();
 
             assert(volume_idx < int(m_triangle_selector_wrappers.size()));
             const TriangleSelector::ClippingPlane& clp =
@@ -1138,6 +1162,36 @@ PaintOnGizmoBase::on_mouse(Scene::GizmoEventContext& ctx, bool only_active)
         }
     }
 
+    const bool is_button_event = is_left_button_event || is_right_button_event;
+
+    // A press ends the state of an earlier line click whose release did not arrive.
+    if (mouse_event.type() == MouseEvent::Type::ButtonDown) {
+        m_line_click_held = false;
+    }
+
+    if (is_button_event && mouse_event.type() == MouseEvent::Type::ButtonDown
+        && this->process_line_click(
+            {is_left_button_event ? PaintOnGizmoEvent::Type::LeftDown :
+                                    PaintOnGizmoEvent::Type::RightDown,
+             mouse_position,
+             shift_down,
+             alt_down,
+             ctrl_down},
+            ctx
+        ))
+    {
+        m_line_click_held = true;
+        return GizmoActivationState::Active;
+    }
+
+    // The click that set or ended a line must not reach the camera while the button is down.
+    if (m_line_click_held) {
+        if (mouse_event.type() == MouseEvent::Type::ButtonUp) {
+            m_line_click_held = false;
+        }
+        return GizmoActivationState::Active;
+    }
+
     if (mouse_event.type() == MouseEvent::Type::Move && !m_mouse_dragging) {
         this->process_gizmo_event(
             {PaintOnGizmoEvent::Type::Moving, mouse_position, shift_down, alt_down, false},
@@ -1265,6 +1319,8 @@ ColorRGBA PaintOnGizmoBase::get_sphere_cursor_color() const
 
 void PaintOnGizmoBase::update_cursors()
 {
+    this->update_line_preview();
+
     m_sphere_cursor_render_wrapper.set_enabled(
         m_tool_type == ToolType::BRUSH && m_cursor_type == TriangleSelector::CursorType::SPHERE
     );
@@ -1324,6 +1380,7 @@ void PaintOnGizmoBase::rebuild_paintable_geometry()
 
     // Triangle selectors get rebuilt from the model, so the in-progress stroke is discarded.
     this->reset_painting_stroke_state();
+    m_line_start.reset();
     this->reset_raycast_cache();
     this->restore_visible_volumes();
 
@@ -1626,6 +1683,108 @@ bool PaintOnGizmoBase::is_mesh_point_clipped(const Vec3d& point, const Transform
     // transformed_point.z() += m_c->selection_info()->get_sla_shift();
 
     return m_clipping_plane_clipper.get_clipping_plane().is_point_clipped(transformed_point);
+}
+
+bool PaintOnGizmoBase::paints_lines() const
+{
+    return m_tool_type == ToolType::BRUSH
+        && (m_cursor_type == TriangleSelector::CursorType::SPHERE
+            || m_cursor_type == TriangleSelector::CursorType::CIRCLE);
+}
+
+std::optional<PaintOnGizmoBase::LineEnd> PaintOnGizmoBase::line_end() const
+{
+    const VolumeHitPoint& hit = m_raycast_cache.hit;
+    if (!m_line_start || hit.volume_idx == -1) {
+        return std::nullopt;
+    }
+
+    const Vec3d position =
+        m_paintable_volumes[hit.volume_idx].world_trafo * hit.volume_hit_position;
+    const std::optional<Vec3d> snapped = snap_to_vertical(m_line_start->world_position, position);
+
+    return LineEnd{snapped.value_or(position), snapped.has_value()};
+}
+
+bool PaintOnGizmoBase::
+    process_line_click(const PaintOnGizmoEvent& click, const Scene::GizmoEventContext& ctx)
+{
+    if (!this->paints_lines() || m_paintable_volumes.empty()) {
+        return false;
+    }
+
+    const VolumeHitPoint& hit = m_raycast_cache.hit;
+    if (hit.volume_idx == -1) {
+        // A click beside the object cancels the line. With Ctrl it moves the camera and keeps it.
+        if (!click.ctrl_down) {
+            this->cancel_pending_action();
+        }
+        return false;
+    }
+
+    if (const std::optional<LineEnd> end = this->line_end()) {
+        const LineStart start = *m_line_start;
+        this->cancel_pending_action();
+        this->paint_line(start, end->world_position, click.shift_down, ctx);
+        return true;
+    }
+
+    if (!click.ctrl_down) {
+        return false;
+    }
+
+    m_line_start = LineStart{
+        m_paintable_volumes[hit.volume_idx].world_trafo * hit.volume_hit_position,
+        click.type == PaintOnGizmoEvent::Type::LeftDown ? Button::Left : Button::Right
+    };
+    return true;
+}
+
+void PaintOnGizmoBase::paint_line(
+    const LineStart& start,
+    const Vec3d& end,
+    const bool shift_down,
+    const Scene::GizmoEventContext& ctx
+)
+{
+    // Distance between the mouse positions of the drag. A position beside the object ends one
+    // part of the line, the next position on the object starts a new part.
+    constexpr double step_pixels = 5.;
+
+    const Scene::Camera& camera = m_scene_presenter.scene().camera();
+    const Vec2d from            = mouse_position_of(camera, start.world_position);
+    const Vec2d to              = mouse_position_of(camera, end);
+    const int steps             = std::max(1, int(std::ceil((to - from).norm() / step_pixels)));
+    const bool left             = start.button == Button::Left;
+
+    for (int step = 0; step <= steps; ++step) {
+        const PaintOnGizmoEvent::Type type = m_button_down != Button::None ?
+            PaintOnGizmoEvent::Type::Dragging :
+            left ? PaintOnGizmoEvent::Type::LeftDown :
+                   PaintOnGizmoEvent::Type::RightDown;
+        this->process_gizmo_event(
+            {type, from + (to - from) * (double(step) / steps), shift_down, false, false},
+            ctx
+        );
+    }
+
+    if (m_button_down != Button::None) {
+        this->finish_painting_stroke();
+    }
+}
+
+void PaintOnGizmoBase::update_line_preview()
+{
+    const std::optional<LineEnd> end = this->line_end();
+    if (!end) {
+        m_line_preview.hide();
+        return;
+    }
+
+    const ColorRGBA color = end->snapped_to_vertical ? ColorRGBA{0.f, 1.f, 0.f, 1.f} :
+        m_line_start->button == Button::Left          ? ColorRGBA{0.2f, 0.2f, 1.f, 1.f} :
+                                                        ColorRGBA{1.f, 0.2f, 0.2f, 1.f};
+    m_line_preview.show(m_line_start->world_position, end->world_position, color);
 }
 
 void PaintOnGizmoBase::finish_painting_stroke()
