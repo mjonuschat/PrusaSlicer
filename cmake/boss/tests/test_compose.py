@@ -124,7 +124,7 @@ class ResolveBranchSetTests(unittest.TestCase):
         self.assertEqual(result.features, ["feature-b"])
 
     def test_non_matching_prefix_is_dropped(self):
-        result = compose.resolve_branch_set(["foundation", "feature-a"], [])
+        result = compose.resolve_branch_set(["boss", "feature-a"], [])
         self.assertEqual(result.ordered(), ["feature-a"])
 
     def test_stale_exclusion_raises(self):
@@ -155,7 +155,7 @@ class ListAllBranchesTests(unittest.TestCase):
         def fake_run(args):
             if args[:5] == ["jj", "log", "--no-graph", "-r", compose.ORPHANED_CHAINS]:
                 return ""
-            return "foundation: 111111 base\nboss: 222222 legacy\n"
+            return "boss: 111111 base\nboss-legacy: 222222 legacy\n"
 
         self.assertEqual(compose.list_all_branches(fake_run), [])
 
@@ -264,7 +264,7 @@ class ComposeBranchesTests(unittest.TestCase):
         branch_set = compose.ComposeSet(
             bugfixes=["bugfix-a", "bugfix-b"], features=["feature-a"]
         )
-        compose.compose_branches(fake_run, "foundation", branch_set, "build/1.2.3")
+        compose.compose_branches(fake_run, "boss", branch_set, "build/1.2.3")
 
         new_or_describe_calls = [
             c for c in calls if c[:2] == ["jj", "new"] or c[:2] == ["jj", "describe"]
@@ -272,7 +272,7 @@ class ComposeBranchesTests(unittest.TestCase):
         self.assertEqual(
             new_or_describe_calls,
             [
-                ["jj", "new", "foundation"],
+                ["jj", "new", "boss"],
                 ["jj", "describe", "-r", "@", "-m", "build/1.2.3: base"],
                 ["jj", "new", "@", "bugfix-a"],
                 ["jj", "describe", "-r", "@", "-m", "build/1.2.3: merge bugfix-a"],
@@ -300,7 +300,7 @@ class ComposeBranchesTests(unittest.TestCase):
             bugfixes=["bugfix-a", "bugfix-b"], features=["feature-a"]
         )
         with self.assertRaisesRegex(compose.ComposeError, "bugfix-a"):
-            compose.compose_branches(fake_run, "foundation", branch_set, "build/1.2.3")
+            compose.compose_branches(fake_run, "boss", branch_set, "build/1.2.3")
 
         merged_branches = [c[3] for c in calls if c[:3] == ["jj", "new", "@"]]
         self.assertEqual(merged_branches, ["bugfix-a"])
@@ -315,12 +315,12 @@ class ComposeBranchesTests(unittest.TestCase):
             return ""
 
         compose.compose_branches(
-            fake_run, "foundation", compose.ComposeSet([], []), "build/1.2.3"
+            fake_run, "boss", compose.ComposeSet([], []), "build/1.2.3"
         )
         self.assertEqual(
             calls,
             [
-                ["jj", "new", "foundation"],
+                ["jj", "new", "boss"],
                 ["jj", "describe", "-r", "@", "-m", "build/1.2.3: base"],
             ],
         )
@@ -340,7 +340,7 @@ class ComposeBranchesTests(unittest.TestCase):
             return ""
 
         branch_set = compose.ComposeSet(bugfixes=["bugfix-a"], features=[])
-        compose.compose_branches(fake_run, "foundation", branch_set, "build/1.2.3")
+        compose.compose_branches(fake_run, "boss", branch_set, "build/1.2.3")
 
         describe_calls = [c for c in calls if c[:2] == ["jj", "describe"]]
         self.assertEqual(len(describe_calls), 2)
@@ -372,7 +372,7 @@ class RunComposeTests(unittest.TestCase):
             manifest_path = Path(tmp) / "manifest.json"
             manifest_path.write_text(json.dumps({"excluded": []}), encoding="utf-8")
 
-            result = compose.run_compose(fake_run, manifest_path, "foundation", "1.2.3", Path(tmp))
+            result = compose.run_compose(fake_run, manifest_path, "boss", "1.2.3", Path(tmp))
 
         self.assertEqual(result, 0)
         final_description = "PrusaSlicer 1.2.3 (BOSS)\n\n- bugfix-a\n- feature-a"
@@ -382,7 +382,7 @@ class RunComposeTests(unittest.TestCase):
                 ["jj", "log", "--no-graph", "-r", compose.ORPHANED_CHAINS,
                  "-T", 'commit_id.short() ++ "\\n"'],
                 ["jj", "bookmark", "list"],
-                ["jj", "new", "foundation"],
+                ["jj", "new", "boss"],
                 ["jj", "describe", "-r", "@", "-m", "build/1.2.3: base"],
                 ["jj", "new", "@", "bugfix-a"],
                 ["jj", "describe", "-r", "@", "-m", "build/1.2.3: merge bugfix-a"],
@@ -406,7 +406,7 @@ class RunComposeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             manifest_path = Path(tmp) / "missing.json"
-            result = compose.run_compose(fake_run, manifest_path, "foundation", "1.2.3", Path(tmp))
+            result = compose.run_compose(fake_run, manifest_path, "boss", "1.2.3", Path(tmp))
 
         self.assertEqual(result, 1)
         self.assertEqual(calls, [])
@@ -426,7 +426,7 @@ class RunComposeTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            result = compose.run_compose(fake_run, manifest_path, "foundation", "1.2.3", Path(tmp))
+            result = compose.run_compose(fake_run, manifest_path, "boss", "1.2.3", Path(tmp))
 
         self.assertEqual(result, 1)
 
@@ -444,7 +444,7 @@ class RunComposeTests(unittest.TestCase):
             manifest_path = Path(tmp) / "manifest.json"
             manifest_path.write_text(json.dumps({"excluded": []}), encoding="utf-8")
 
-            result = compose.run_compose(fake_run, manifest_path, "foundation", "1.2.3", Path(tmp))
+            result = compose.run_compose(fake_run, manifest_path, "boss", "1.2.3", Path(tmp))
 
         self.assertEqual(result, compose.ComposeResult.CONFLICT)
 
@@ -458,14 +458,14 @@ class RunComposeTests(unittest.TestCase):
             if args[:5] == ["jj", "log", "--no-graph", "-r", compose.ORPHANED_CHAINS]:
                 return ""
             if args[:2] == ["jj", "bookmark"] and args[2] == "list":
-                return "foundation: 111111 base\n"
+                return "boss: 111111 base\n"
             return ""
 
         with tempfile.TemporaryDirectory() as tmp:
             manifest_path = Path(tmp) / "manifest.json"
             manifest_path.write_text(json.dumps({"excluded": []}), encoding="utf-8")
 
-            result = compose.run_compose(fake_run, manifest_path, "foundation", "1.2.3", Path(tmp))
+            result = compose.run_compose(fake_run, manifest_path, "boss", "1.2.3", Path(tmp))
 
         self.assertEqual(result, 0)
         self.assertEqual(
@@ -474,7 +474,7 @@ class RunComposeTests(unittest.TestCase):
                 ["jj", "log", "--no-graph", "-r", compose.ORPHANED_CHAINS,
                  "-T", 'commit_id.short() ++ "\\n"'],
                 ["jj", "bookmark", "list"],
-                ["jj", "new", "foundation"],
+                ["jj", "new", "boss"],
                 ["jj", "describe", "-r", "@", "-m", "build/1.2.3: base"],
                 ["jj", "describe", "-r", "@", "-m", "PrusaSlicer 1.2.3 (BOSS)"],
                 ["jj", "bookmark", "set", "build/1.2.3", "-r", "@", "--allow-backwards"],
@@ -500,7 +500,7 @@ class RunComposeTests(unittest.TestCase):
             manifest_path = Path(tmp) / "manifest.json"
             manifest_path.write_text(json.dumps({"excluded": []}), encoding="utf-8")
 
-            result = compose.run_compose(fake_run, manifest_path, "foundation", "1.2.3", Path(tmp))
+            result = compose.run_compose(fake_run, manifest_path, "boss", "1.2.3", Path(tmp))
 
         self.assertEqual(result, 0)
         self.assertIn(
@@ -527,7 +527,7 @@ class RunComposeTests(unittest.TestCase):
             manifest_path = Path(tmp) / "manifest.json"
             manifest_path.write_text(json.dumps({"excluded": []}), encoding="utf-8")
 
-            result = compose.run_compose(fake_run, manifest_path, "foundation", "1.2.3", Path(tmp))
+            result = compose.run_compose(fake_run, manifest_path, "boss", "1.2.3", Path(tmp))
 
         self.assertEqual(result, 0)
         set_index = calls.index(
@@ -575,7 +575,7 @@ class RunComposeTests(unittest.TestCase):
                 calls.append(list(args))
                 return fake_run(args)
 
-            result = compose.run_compose(recording_run, manifest_path, "foundation", "1.2.3", repo)
+            result = compose.run_compose(recording_run, manifest_path, "boss", "1.2.3", repo)
 
         self.assertEqual(result, 1)
         self.assertFalse(any(c[:2] == ["jj", "bookmark"] and c[2] == "set" for c in calls))
@@ -627,19 +627,19 @@ class RunComposeRealJjTests(unittest.TestCase):
                     repo, "config", "set", "--repo", "user.email", "test@example.com"
                 )
 
-                # foundation, plus two branches each composed onto it,
+                # boss, plus two branches each composed onto it,
                 # mirroring what a real BOSS workspace looks like before
                 # composition. @ is left on feature-a (the last-created
                 # branch) on purpose: that is the position most exposed to
                 # a describe call that reaches too far, so it is the
                 # scenario round 2's regression would have hit hardest.
-                self._run_jj(repo, "new", "-m", "foundation", "root()")
-                self._run_jj(repo, "bookmark", "create", "foundation", "-r", "@")
+                self._run_jj(repo, "new", "-m", "boss", "root()")
+                self._run_jj(repo, "bookmark", "create", "boss", "-r", "@")
 
-                self._run_jj(repo, "new", "-m", "bugfix a", "foundation")
+                self._run_jj(repo, "new", "-m", "bugfix a", "boss")
                 self._run_jj(repo, "bookmark", "create", "bugfix-a", "-r", "@")
 
-                self._run_jj(repo, "new", "-m", "feature a", "foundation")
+                self._run_jj(repo, "new", "-m", "feature a", "boss")
                 self._run_jj(repo, "bookmark", "create", "feature-a", "-r", "@")
 
                 # Record each branch's own commit id, description, and
@@ -667,7 +667,7 @@ class RunComposeRealJjTests(unittest.TestCase):
                 )
 
                 run = compose.make_subprocess_runner(repo)
-                result = compose.run_compose(run, manifest_path, "foundation", "9.9.9", repo)
+                result = compose.run_compose(run, manifest_path, "boss", "9.9.9", repo)
                 self.assertEqual(result, 0)
 
                 # Property (a): every commit compose_branches itself created
@@ -680,7 +680,7 @@ class RunComposeRealJjTests(unittest.TestCase):
                     "log",
                     "--no-graph",
                     "-r",
-                    "(foundation..build/9.9.9) ~ (bugfix-a | feature-a)",
+                    "(boss..build/9.9.9) ~ (bugfix-a | feature-a)",
                     "-T",
                     'description ++ "\x1f"',
                 )
@@ -720,20 +720,20 @@ class RunComposeRealJjTests(unittest.TestCase):
                     repo, "config", "set", "--repo", "user.email", "test@example.com"
                 )
 
-                self._run_jj(repo, "new", "-m", "foundation", "root()")
-                self._run_jj(repo, "bookmark", "create", "foundation", "-r", "@")
-                self._run_jj(repo, "new", "-m", "feature a", "foundation")
+                self._run_jj(repo, "new", "-m", "boss", "root()")
+                self._run_jj(repo, "bookmark", "create", "boss", "-r", "@")
+                self._run_jj(repo, "new", "-m", "feature a", "boss")
                 self._run_jj(repo, "bookmark", "create", "feature-a", "-r", "@")
 
                 manifest_path = Path(manifest_tmp) / "manifest.json"
                 manifest_path.write_text(json.dumps({"excluded": []}), encoding="utf-8")
                 run = compose.make_subprocess_runner(repo)
 
-                result = compose.run_compose(run, manifest_path, "foundation", "9.9.9", repo)
+                result = compose.run_compose(run, manifest_path, "boss", "9.9.9", repo)
                 self.assertEqual(result, 0)
                 first_run_target = self._commit_id(repo, "build/9.9.9")
 
-                result = compose.run_compose(run, manifest_path, "foundation", "9.9.9", repo)
+                result = compose.run_compose(run, manifest_path, "boss", "9.9.9", repo)
                 self.assertEqual(result, 0)
                 second_run_target = self._commit_id(repo, "build/9.9.9")
                 self.assertNotEqual(first_run_target, second_run_target)

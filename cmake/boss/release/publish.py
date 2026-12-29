@@ -141,7 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--manifest", type=Path, default=default_manifest, help="path to manifest.json"
     )
     parser.add_argument(
-        "--base", default="foundation", help="bookmark/revision to compose onto"
+        "--base", default="boss", help="bookmark/revision to compose onto"
     )
     parser.add_argument(
         "--repo", type=Path, default=Path("."),

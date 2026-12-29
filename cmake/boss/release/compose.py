@@ -1,4 +1,4 @@
-"""Composes BOSS 3.0's foundation branch with a selected set of bugfix and
+"""Composes BOSS 3.0's boss branch with a selected set of bugfix and
 feature branches into a single build/<version> bookmark, for local testing
 or a release build.
 
@@ -264,7 +264,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--manifest", type=Path, required=True, help="path to manifest.json"
     )
     parser.add_argument(
-        "--base", default="foundation", help="bookmark/revision to compose onto"
+        "--base", default="boss", help="bookmark/revision to compose onto"
     )
     parser.add_argument(
         "--version", required=True, help="version string for the build/<version> bookmark"

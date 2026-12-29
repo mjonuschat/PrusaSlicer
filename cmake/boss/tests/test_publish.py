@@ -59,13 +59,13 @@ class RunPublishRealJjTests(unittest.TestCase):
         self._run(repo, "config", "set", "--repo", "user.email", "test@example.com")
         self._run_git(repo, "remote", "add", "origin", str(remote))
 
-        self._run(repo, "new", "-m", "foundation", "root()")
-        self._run(repo, "bookmark", "create", "foundation", "-r", "@")
+        self._run(repo, "new", "-m", "boss", "root()")
+        self._run(repo, "bookmark", "create", "boss", "-r", "@")
 
-        self._run(repo, "new", "-m", "bugfix a", "foundation")
+        self._run(repo, "new", "-m", "bugfix a", "boss")
         self._run(repo, "bookmark", "create", "bugfix-a", "-r", "@")
 
-        self._run(repo, "edit", "foundation")
+        self._run(repo, "edit", "boss")
         return repo
 
     def test_default_version_composes_and_pushes_nightly(self):
@@ -78,7 +78,7 @@ class RunPublishRealJjTests(unittest.TestCase):
 
             run = publish.make_subprocess_runner()
             result = publish.run_publish(
-                run, repo, manifest_path, "foundation", publish.resolve_version(None)
+                run, repo, manifest_path, "boss", publish.resolve_version(None)
             )
 
             self.assertEqual(result, 0)
@@ -96,7 +96,7 @@ class RunPublishRealJjTests(unittest.TestCase):
 
             run = publish.make_subprocess_runner()
             result = publish.run_publish(
-                run, repo, manifest_path, "foundation", publish.resolve_version("2.1.0")
+                run, repo, manifest_path, "boss", publish.resolve_version("2.1.0")
             )
 
             self.assertEqual(result, 0)
@@ -116,7 +116,7 @@ class RunPublishRealJjTests(unittest.TestCase):
 
             run = publish.make_subprocess_runner()
             result = publish.run_publish(
-                run, repo, manifest_path, "foundation", publish.resolve_version(None)
+                run, repo, manifest_path, "boss", publish.resolve_version(None)
             )
 
             self.assertEqual(result, 1)
@@ -134,7 +134,7 @@ class RunPublishRealJjTests(unittest.TestCase):
 
             run = publish.make_subprocess_runner()
             result = publish.run_publish(
-                run, repo, manifest_path, "foundation", publish.resolve_version(None)
+                run, repo, manifest_path, "boss", publish.resolve_version(None)
             )
 
             self.assertEqual(result, 0)
@@ -154,7 +154,7 @@ class RunPublishRealJjTests(unittest.TestCase):
 
             run = publish.make_subprocess_runner()
             result = publish.run_publish(
-                run, repo, manifest_path, "foundation", publish.resolve_version(None)
+                run, repo, manifest_path, "boss", publish.resolve_version(None)
             )
 
             self.assertEqual(result, 0)
@@ -173,7 +173,7 @@ class RunPublishRealJjTests(unittest.TestCase):
 
             run = publish.make_subprocess_runner()
             result = publish.run_publish(
-                run, repo, manifest_path, "foundation", publish.resolve_version(None),
+                run, repo, manifest_path, "boss", publish.resolve_version(None),
                 keep_workspace=True,
             )
 
@@ -194,7 +194,7 @@ class RunPublishRealJjTests(unittest.TestCase):
 
             run = publish.make_subprocess_runner()
             result = publish.run_publish(
-                run, repo, manifest_path, "foundation", publish.resolve_version(None)
+                run, repo, manifest_path, "boss", publish.resolve_version(None)
             )
 
             self.assertEqual(result, 1)
@@ -216,7 +216,7 @@ class RunPublishRealJjTests(unittest.TestCase):
             run = publish.make_subprocess_runner()
             with mock.patch.object(compose, "run_compose", return_value=compose.ComposeResult.CONFLICT):
                 result = publish.run_publish(
-                    run, repo, manifest_path, "foundation", publish.resolve_version(None)
+                    run, repo, manifest_path, "boss", publish.resolve_version(None)
                 )
 
             self.assertEqual(result, compose.ComposeResult.CONFLICT)
