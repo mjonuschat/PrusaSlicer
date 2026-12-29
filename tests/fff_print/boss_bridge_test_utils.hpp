@@ -13,7 +13,7 @@
 #include "Slic3r/Domain/TriangleMesh.hpp"
 
 // Shared helpers for the BOSS bridge tests. Feature branches include this file
-// and do not edit it. A change to it goes to foundation first, so that the
+// and do not edit it. A change to it goes to boss first, so that the
 // nightly compose never merges two versions of it.
 namespace Slic3r::Test {
 
