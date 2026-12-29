@@ -589,7 +589,8 @@ public:
         const MetadataSerializeFn& serializer,
         const Domain::ModelWipeTower& wipe_tower,
         const std::optional<Domain::CustomGCode::Info>& custom_gcode,
-        const std::vector<unsigned>& extruder_candidates
+        const std::vector<unsigned>& extruder_candidates,
+        const std::string& bed_number = {}
     );
 
     static Domain::ModelInstancePtrs deep_copy_instances(
@@ -724,6 +725,8 @@ public:
     PrintObjectPtrs m_objects;
     PrintRegionPtrs m_print_regions;
     Domain::VirtualExtruders m_virtual_extruders;
+    // The {bed_number} of the placeholder parser. The G-code export depends on it.
+    std::string m_bed_number;
 
     // Ordered collections of extrusion paths to build skirt loops and brim.
     ExtrusionEntityCollection               m_skirt;
