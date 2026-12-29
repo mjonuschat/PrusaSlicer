@@ -1426,11 +1426,18 @@ void SceneInteractor::set_bed_name(const Domain::BedRef& bed, const std::string&
         return;
     }
 
+    const std::string old_name{bed_instance->name()};
     bed_instance->set_custom_name(new_name);
 
     invoke_listeners<ISceneChangedListener>(
         [&](auto* l) { l->on_bed_renamed(m_selected_project_id, bed); }
     );
+    // Custom G-code can contain the bed name.
+    if (bed_instance->name() != old_name) {
+        invoke_listeners<ISlicingInputChangedListener>(
+            [&](auto* l) { l->on_slicing_input_changed(bed); }
+        );
+    }
 }
 
 bool SceneInteractor::can_reorder_volume(

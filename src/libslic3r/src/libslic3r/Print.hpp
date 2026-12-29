@@ -754,6 +754,8 @@ public:
 private:
     std::vector<unsigned> m_extruder_candidates;
     Domain::Vec3d m_shrinkage_compensation{Domain::Vec3d::Ones()};
+    // The name of the bed that the placeholder parser has. The G-code export depends on it.
+    std::string m_bed_name;
     std::unique_ptr<Biz::Slicing::PrePreview> m_pre_preview;
     bool m_invalid{false};
 };

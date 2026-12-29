@@ -374,7 +374,7 @@ TEST_CASE("Changing all config values works", "[PrintApply]")
         full_config,
         Domain::PartialConfig{},
         preset_metadata,
-        "bed1",
+        "",
         Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
         Domain::ModelWipeTower{},
         std::nullopt,

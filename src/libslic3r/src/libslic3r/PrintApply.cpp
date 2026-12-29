@@ -1651,6 +1651,10 @@ Biz::Slicing::UpdateResult Print::apply(
 
     m_custom_gcode = custom_gcode;
 
+    const InvalidatedSteps bed_name_invalidated_steps{
+        bed_name != m_bed_name ? FDMPrintSteps{psGCodeExport} : FDMPrintSteps{}
+    };
+    m_bed_name = bed_name;
 
     delete_old_model_objects(m_model.objects, model_sync_result->model_objects);
     m_model.objects = model_sync_result->model_objects;
@@ -1684,6 +1688,7 @@ Biz::Slicing::UpdateResult Print::apply(
         {hw_config_invalidated_steps,
          wipe_tower_invalidated_steps,
          custom_gcode_invalidated_steps,
+         bed_name_invalidated_steps,
          model_sync_result->invalidated_steps,
          changed_objects_invalidated_steps,
          deleted_objects_invalidated_steps,

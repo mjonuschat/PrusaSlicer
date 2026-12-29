@@ -981,6 +981,7 @@ struct BedRenamedRecorder : Scene::ISceneChangedListener
 
 TEST_CASE_METHOD(SceneInteractorFixture, "set_bed_name changes the bed name", "[SceneInteractor]")
 {
+    ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
     const Domain::Project& project = project_interactor.selected_project();
     const auto& cc                 = project.config_containers().front();
     const Domain::BedRef ref{cc->id().id, cc->bed_instances().front()->id().id};
@@ -994,6 +995,7 @@ TEST_CASE_METHOD(SceneInteractorFixture, "set_bed_name changes the bed name", "[
 
 TEST_CASE_METHOD(SceneInteractorFixture, "set_bed_name notifies listeners", "[SceneInteractor]")
 {
+    ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
     BedRenamedRecorder recorder;
     scene_interactor.add_listener<Scene::ISceneChangedListener>(&recorder);
 
@@ -1008,8 +1010,29 @@ TEST_CASE_METHOD(SceneInteractorFixture, "set_bed_name notifies listeners", "[Sc
     CHECK(recorder.calls.front().second == ref);
 }
 
+TEST_CASE_METHOD(
+    SceneInteractorFixture,
+    "set_bed_name reports changed slicing input only when the name changes",
+    "[SceneInteractor]"
+)
+{
+    const Domain::Project& project = project_interactor.selected_project();
+    const auto& cc                 = project.config_containers().front();
+    const Domain::BedRef ref{cc->id().id, cc->bed_instances().front()->id().id};
+
+    {
+        REQUIRE_CALL(slicing_input_changed_listener, on_slicing_input_changed(_)).WITH(_1 == ref);
+        scene_interactor.set_bed_name(ref, "Hinges");
+    }
+    {
+        FORBID_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
+        scene_interactor.set_bed_name(ref, " Hinges ");
+    }
+}
+
 TEST_CASE_METHOD(SceneInteractorFixture, "set_bed_name ignores an unknown bed", "[SceneInteractor]")
 {
+    ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
     BedRenamedRecorder recorder;
     scene_interactor.add_listener<Scene::ISceneChangedListener>(&recorder);
 
@@ -1049,6 +1072,7 @@ TEST_CASE_METHOD(
     "[SceneInteractor]"
 )
 {
+    ALLOW_CALL(slicing_input_changed_listener, on_slicing_input_changed(_));
     const Domain::Project& project = project_interactor.selected_project();
     const auto& cc                 = project.config_containers().front();
     Biz::ObjectList::ConfigContainerBedObservableList list{
