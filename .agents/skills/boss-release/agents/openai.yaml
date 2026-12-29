@@ -1,0 +1,4 @@
+interface:
+  display_name: "BOSS Release"
+  short_description: "Update BOSS boss to a new upstream tag and release."
+  default_prompt: "Use this when I ask to import a new upstream PrusaSlicer release into boss or cut a BOSS release."
