@@ -9,6 +9,10 @@ lost during the rebase and squash based workflow.
 
 ### Added
 
+- Paint-on Line Drawing: Ctrl+click sets the start of a line and the next click
+  paints it, in every painting tool with the sphere or circle brush. Makes straight
+  seams and support borders easy, and snaps to vertical when close. Ported from
+  preFlight.
 - Bed Number Placeholder: `{bed_number}` now works in custom G-code, not only in
   output filenames.
 - First Layer Fan Speed: sets an exact part fan speed for the first layer, and the
