@@ -9,6 +9,8 @@ lost during the rebase and squash based workflow.
 
 ### Added
 
+- Bed Number Placeholder: `{bed_number}` now works in custom G-code, not only in
+  output filenames.
 - First Layer Fan Speed: sets an exact part fan speed for the first layer, and the
   fan ramp then starts from that speed. Gives a conduction-cooled hotend some
   airflow on the first layer without hurting bed adhesion. Has no effect while
@@ -18,6 +20,8 @@ lost during the rebase and squash based workflow.
 
 ### Fixed
 
+- Bed Names: custom G-code that uses `{bed_name}` kept the old name after a bed
+  was renamed, until another change caused a new slice.
 - Wipe Tower: fixes slicing with a wipe tower on printers with more than 5 tools, such as
   the CORE One INDX 8T. Slicing could hang, crash, or export G-code with wipe tower moves
   far outside the bed without a warning.
