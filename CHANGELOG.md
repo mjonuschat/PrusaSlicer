@@ -18,6 +18,9 @@ lost during the rebase and squash based workflow.
 
 ### Fixed
 
+- Wipe Tower: fixes slicing with a wipe tower on printers with more than 5 tools, such as
+  the CORE One INDX 8T. Slicing could hang, crash, or export G-code with wipe tower moves
+  far outside the bed without a warning.
 - Exclude Object for Skirt/Brim: fixes the skirt showing as a solid shape over the whole
   plate, which hid the objects in Mainsail, Fluidd and KlipperScreen. It is now a thin
   outline, and Fluidd no longer draws it.
