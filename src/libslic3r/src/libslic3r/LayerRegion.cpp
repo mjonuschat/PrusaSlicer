@@ -19,6 +19,7 @@
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/PerimeterGenerator.hpp"
+#include "libslic3r/Feature/FuzzySkin/FuzzySkin.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/Surface.hpp"
 #include "boss/generated/BossBridgeSurface.hpp"
@@ -156,6 +157,7 @@ void LayerRegion::make_perimeters(
     // Cummulative sum of polygons over all the regions.
     const ExPolygons *lower_slices = this->layer()->lower_layer ? &this->layer()->lower_layer->lslices : nullptr;
     const ExPolygons *upper_slices = this->layer()->upper_layer ? &this->layer()->upper_layer->lslices : nullptr;
+    params.fuzzy_supported_area = Feature::FuzzySkin::supported_area(lower_slices, region_config, perimeter_regions, this->layer()->id(), params.ext_perimeter_flow);
     // Cache for offsetted lower_slices
     Polygons          lower_layer_polygons_cache;
 

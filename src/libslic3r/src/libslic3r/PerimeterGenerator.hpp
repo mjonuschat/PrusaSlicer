@@ -92,6 +92,9 @@ struct Parameters {
     double                       mm3_per_mm;
     double                       mm3_per_mm_overhang;
 
+    // Walls take fuzzy skin only inside of this area. No value means everywhere.
+    std::optional<ExPolygons>    fuzzy_supported_area;
+
 private:
     Parameters() = delete;
 };
