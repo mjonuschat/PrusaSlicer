@@ -110,6 +110,7 @@ private:
      * a selection that stood on the bed is put back on it, and an undo snapshot is taken.
      */
     void mirror_selection(Domain::Axis axis);
+    void center_selection();
 
     Platform::AbstractRenderModule& m_render_module;
     MenuManager& m_menu_manager;

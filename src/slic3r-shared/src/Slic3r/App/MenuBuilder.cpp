@@ -208,6 +208,10 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                 case MenuItemName::MirrorMultiObjectsZ:
                 case MenuItemName::MirrorVolumeZ:
                     return Biz::_u8L("Along Z axis");
+                case MenuItemName::CenterObject:
+                case MenuItemName::CenterMultiObjects:
+                    // TRN Context menu item. Moves the selected objects to the center of the bed.
+                    return Biz::_u8L("Center");
                 case MenuItemName::ScaleToPrintVolume:
                     return Biz::_u8L("Scale to print volume");
                 case MenuItemName::FixMultiObjectWithRepairAlgorithm:

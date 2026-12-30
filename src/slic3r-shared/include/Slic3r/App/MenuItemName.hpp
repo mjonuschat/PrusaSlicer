@@ -114,6 +114,7 @@ enum class MenuItemName
     MirrorObjectX,
     MirrorObjectY,
     MirrorObjectZ,
+    CenterObject,
     ScaleToPrintVolume,
     FixObjectWithRepairAlgorithm,
     AddVolume,
@@ -166,6 +167,7 @@ enum class MenuItemName
     MirrorMultiObjectsX,
     MirrorMultiObjectsY,
     MirrorMultiObjectsZ,
+    CenterMultiObjects,
     FixMultiObjectWithRepairAlgorithm,
     PrintableMultiObjects,
 

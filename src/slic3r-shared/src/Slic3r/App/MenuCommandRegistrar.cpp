@@ -25,6 +25,7 @@
 #include "Slic3r/App/Browser/BrowserLogicPluginMarketplace.hpp"
 
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/Scene/CenterOnBed.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
 #include "Slic3r/Biz/Scene/Selection.hpp"
 #include "Slic3r/Biz/I18N.hpp"
@@ -620,6 +621,19 @@ void MenuCommandRegistrar::register_object_menu_commands()
         )
         .pop_path_level()
         .append_item(
+            MenuItemName::CenterObject,
+            CommandName::Center,
+            [this]() { center_selection(); },
+            UIItemCommandExtraOpts{
+                .enabled =
+                    [this]()
+                {
+                    return Biz::Scene::center_on_bed_offset(m_project_interactor.scene_interactor())
+                        .has_value();
+                }
+            }
+        )
+        .append_item(
             MenuItemName::ScaleToPrintVolume,
             "scale-to-print-volume",
             []() {},
@@ -1156,6 +1170,7 @@ void MenuCommandRegistrar::register_multi_object_menu_commands()
         .append_item_from_command(MenuItemName::MirrorMultiObjectsY, CommandName::MirrorY)
         .append_item_from_command(MenuItemName::MirrorMultiObjectsZ, CommandName::MirrorZ)
         .pop_path_level()
+        .append_item_from_command(MenuItemName::CenterMultiObjects, CommandName::Center)
         .append_separator()
         .append_item_from_command(MenuItemName::PrintableMultiObjects, CommandName::SetAsPrintable);
 }
@@ -1177,6 +1192,19 @@ void MenuCommandRegistrar::mirror_selection(const Domain::Axis axis)
         scene_interactor.transform_selection(relative_transform_world);
     }
     m_project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::Mirror);
+}
+
+void MenuCommandRegistrar::center_selection()
+{
+    Biz::Scene::SceneInteractor& scene_interactor{m_project_interactor.scene_interactor()};
+    const std::optional<Domain::Vec2d> offset{Biz::Scene::center_on_bed_offset(scene_interactor)};
+    if (!offset) {
+        return;
+    }
+    Domain::SquareMatrix4d transform{Domain::SquareMatrix4d::Identity()};
+    transform.col(3).head<2>() = *offset;
+    scene_interactor.transform_selection(transform);
+    m_project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::Center);
 }
 
 boost::filesystem::path MenuCommandRegistrar::default_dialog_folder() const

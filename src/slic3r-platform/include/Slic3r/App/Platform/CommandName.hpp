@@ -127,6 +127,7 @@ struct CommandName
     static constexpr const char* MirrorX                = "mirror-x";
     static constexpr const char* MirrorY                = "mirror-y";
     static constexpr const char* MirrorZ                = "mirror-z";
+    static constexpr const char* Center                 = "center";
 
     static constexpr const char* PluginExecutePrefix = "plugin-execute-";
     static constexpr const char* PluginRescan = "plugin-rescan";

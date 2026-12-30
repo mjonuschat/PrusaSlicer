@@ -19,6 +19,7 @@ enum class UndoSnapshotType
     SetScale,
     RevertScale,
     Mirror,
+    Center,
     PlaceOnFace,
     Arrange,
     Cut,

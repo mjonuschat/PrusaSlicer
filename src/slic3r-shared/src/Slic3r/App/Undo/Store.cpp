@@ -89,6 +89,8 @@ static std::string to_string(Biz::UndoSnapshotType type)
         return _u8L("Revert scale");
     case Type::Mirror:
         return _u8L("Mirror");
+    case Type::Center:
+        return _u8L("Center");
     case Type::PlaceOnFace:
         return _u8L("Place on face");
     case Type::Arrange:

@@ -622,6 +622,8 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Scene/OrientedBoundingBox.hpp
         src/Slic3r/Biz/Scene/OrientedBoundingBox.cpp
         include/Slic3r/App/Plater/ISelectionExtentsChangedListener.hpp
+        include/Slic3r/Biz/Scene/CenterOnBed.hpp
+        src/Slic3r/Biz/Scene/CenterOnBed.cpp
         include/Slic3r/Biz/Scene/SelectionExtents.hpp
         src/Slic3r/Biz/Scene/SelectionExtents.cpp
 
@@ -1783,6 +1785,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp
             test/Slic3r/Biz/Scene/SceneInteractorTests.cpp
             test/Slic3r/Biz/SlaPointsOperationsTests.cpp
+            test/Slic3r/Biz/Scene/CenterOnBedTests.cpp
             test/Slic3r/Biz/Scene/VirtualBedPreviewTests.cpp
             test/Slic3r/Biz/Scene/MeshErrorsTests.cpp
             test/Slic3r/Biz/ObjectList/ObjectListSelectionTests.cpp
