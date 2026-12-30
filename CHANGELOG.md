@@ -19,6 +19,8 @@ lost during the rebase and squash based workflow.
   fan ramp then starts from that speed. Gives a conduction-cooled hotend some
   airflow on the first layer without hurting bed adhesion. Has no effect while
   "Disable fan for the first" is above 0. Ported from OrcaSlicer.
+- Center: moves the selected objects to the center of their bed. Several objects move as
+  a group and keep their layout and height.
 
 ### Changed
 
