@@ -14,6 +14,7 @@ struct CoolingBufferConfig
     std::vector<double> cooling_perimeter_transition_distance{};
     std::vector<Domain::CoolingSlowdownLogicType> cooling_slowdown_logic{};
     std::vector<int> disable_fan_first_layers{};
+    std::vector<int> first_layer_fan_speed{};
     std::vector<bool> fan_always_on{};
     std::vector<int> fan_below_layer_time{};
     std::vector<int> full_fan_speed_layer{};

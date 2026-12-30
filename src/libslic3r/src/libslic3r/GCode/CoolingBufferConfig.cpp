@@ -11,6 +11,7 @@ CoolingBufferConfig::CoolingBufferConfig(const PrintConfigView& print_config) :
         print_config.get<std::vector<Domain::CoolingSlowdownLogicType>>("cooling_slowdown_logic")
     },
     disable_fan_first_layers{print_config.get<std::vector<int>>("disable_fan_first_layers")},
+    first_layer_fan_speed{print_config.get<std::vector<int>>("first_layer_fan_speed")},
     fan_always_on{print_config.get<std::vector<bool>>("fan_always_on")},
     fan_below_layer_time{print_config.get<std::vector<int>>("fan_below_layer_time")},
     full_fan_speed_layer{print_config.get<std::vector<int>>("full_fan_speed_layer")},

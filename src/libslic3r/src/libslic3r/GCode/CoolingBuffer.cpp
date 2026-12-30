@@ -1165,7 +1165,7 @@ std::string CoolingBuffer::apply_layer_cooldown(
         const int max_fan_speed            = m_config.max_fan_speed.at(m_current_extruder);
         // Is the fan speed ramp enabled?
         const int full_fan_speed_layer     = m_config.full_fan_speed_layer.at(m_current_extruder);
-        int       disable_fan_first_layers = m_config.disable_fan_first_layers.at(m_current_extruder);
+        const int disable_fan_first_layers = m_config.disable_fan_first_layers.at(m_current_extruder);
         int       fan_speed_new            = m_config.fan_always_on.at(m_current_extruder) ? min_fan_speed : 0;
 
         struct FanSpeedRange
@@ -1176,13 +1176,16 @@ std::string CoolingBuffer::apply_layer_cooldown(
 
         FanSpeedRange requested_fan_speed_limits{fan_speed_new, 100};
 
-        if (disable_fan_first_layers <= 0 && full_fan_speed_layer > 0) {
-            // When ramping up fan speed from disable_fan_first_layers to full_fan_speed_layer, force disable_fan_first_layers above zero,
-            // so there will be a zero fan speed at least at the 1st layer.
-            disable_fan_first_layers = 1;
-        }
+        const int  first_layer_fan_speed = m_config.first_layer_fan_speed.at(m_current_extruder);
+        const bool use_first_layer_speed = first_layer_fan_speed > 0 && disable_fan_first_layers <= 0;
+        const bool is_first_layer_speed  = use_first_layer_speed && layer_id == 0;
 
-        if (int(layer_id) >= disable_fan_first_layers) {
+        if (is_first_layer_speed) {
+            fan_speed_new                        = first_layer_fan_speed;
+            bridge_fan_speed                     = first_layer_fan_speed;
+            bridge_fan_control                   = false;
+            requested_fan_speed_limits           = {first_layer_fan_speed, first_layer_fan_speed};
+        } else if (int(layer_id) >= disable_fan_first_layers) {
             float slowdown_below_layer_time = float(m_config.slowdown_below_layer_time.at(m_current_extruder));
             float fan_below_layer_time      = float(m_config.fan_below_layer_time.at(m_current_extruder));
             if (m_config.cooling.at(m_current_extruder)) {
@@ -1202,11 +1205,20 @@ std::string CoolingBuffer::apply_layer_cooldown(
 
             bridge_fan_speed = m_config.bridge_fan_speed.at(m_current_extruder);
             if (int(layer_id) >= disable_fan_first_layers && int(layer_id) + 1 < full_fan_speed_layer) {
-                // Ramp up the fan speed from disable_fan_first_layers to full_fan_speed_layer.
-                const float factor = float(int(layer_id + 1) - disable_fan_first_layers) / float(full_fan_speed_layer - disable_fan_first_layers);
+                if (use_first_layer_speed) {
+                    // Ramp up the fan speed from first_layer_fan_speed on layer 0 to full_fan_speed_layer.
+                    const float t = float(layer_id) / float(full_fan_speed_layer - 1);
+                    const float start = float(first_layer_fan_speed);
 
-                fan_speed_new                        = std::clamp(int(float(fan_speed_new) * factor + 0.5f), 0, 100);
-                bridge_fan_speed                     = std::clamp(int(float(bridge_fan_speed) * factor + 0.5f), 0, 100);
+                    fan_speed_new    = std::clamp(int(start + (float(fan_speed_new) - start) * t + 0.5f), 0, 100);
+                    bridge_fan_speed = std::clamp(int(start + (float(bridge_fan_speed) - start) * t + 0.5f), 0, 100);
+                } else {
+                    // Ramp up the fan speed from disable_fan_first_layers to full_fan_speed_layer.
+                    const float factor = float(int(layer_id + 1) - disable_fan_first_layers) / float(full_fan_speed_layer - disable_fan_first_layers);
+
+                    fan_speed_new    = std::clamp(int(float(fan_speed_new) * factor + 0.5f), 0, 100);
+                    bridge_fan_speed = std::clamp(int(float(bridge_fan_speed) * factor + 0.5f), 0, 100);
+                }
                 requested_fan_speed_limits.max_speed = fan_speed_new;
             }
 
@@ -1222,7 +1234,9 @@ std::string CoolingBuffer::apply_layer_cooldown(
         requested_fan_speed_limits.min_speed = std::min(requested_fan_speed_limits.min_speed, requested_fan_speed_limits.max_speed);
         if (requested_fan_speed >= 0) {
             fan_speed_new = std::clamp(requested_fan_speed, requested_fan_speed_limits.min_speed, requested_fan_speed_limits.max_speed);
-            fan_speed_new = this->clamp_fan_speed_to_allowed_range(fan_speed_new);
+            // The user set the first layer speed. Do not turn it off when it is below min_fan_speed.
+            if (!is_first_layer_speed)
+                fan_speed_new = this->clamp_fan_speed_to_allowed_range(fan_speed_new);
         }
 
         if (fan_speed_new != m_fan_speed) {
