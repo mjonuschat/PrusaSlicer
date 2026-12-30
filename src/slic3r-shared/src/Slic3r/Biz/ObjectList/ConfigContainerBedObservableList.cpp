@@ -226,6 +226,7 @@ void ConfigContainerBedObservableList::
                     && bed_selection->is_selected({m_config_container_id, bed_id});
             }
 
+            it->name   = bed->name();
             it->locked = bed->locked;
 
             const IndexRange index_range(std::distance(m_items.begin(), it));

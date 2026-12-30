@@ -96,6 +96,7 @@ enum class UndoSnapshotType
     DeleteConfigContainer,
     AddBed,
     DeleteBed,
+    RenameBed,
     SelectPrinterPreset,
     SetPartSettingsValue,
     PasteObjects,

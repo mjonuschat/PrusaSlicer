@@ -346,6 +346,7 @@ ConfigContainerBedItem::ConfigContainerBedItem(
                 Domain::BedRef{this->state()->config_container_id, this->state()->id},
                 name
             );
+            project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::RenameBed);
         }
     );
     m_cc_bed_button->set_lock_callback(

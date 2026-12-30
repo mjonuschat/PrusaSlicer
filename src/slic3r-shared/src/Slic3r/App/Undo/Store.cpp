@@ -223,6 +223,8 @@ static std::string to_string(Biz::UndoSnapshotType type)
         return _u8L("Add a bed");
     case Type::DeleteBed:
         return _u8L("Delete a bed");
+    case Type::RenameBed:
+        return _u8L("Rename a bed");
     case Type::SelectPrinterPreset:
         return _u8L("Select a printer");
     case Type::SetPartSettingsValue:

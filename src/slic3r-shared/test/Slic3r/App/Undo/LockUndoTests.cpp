@@ -58,6 +58,29 @@ struct LockUndoFixture
     Biz::Scene::SceneInteractor& scene_interactor{project_interactor.scene_interactor()};
     Tests::ScopedThreadDispatcher thread_dispatcher{dispatcher};
     App::Undo::Store* undo{nullptr};
+
+    const Domain::BedInstance& bed(std::size_t index = 0)
+    {
+        return *project_interactor.selected_project()
+                    .config_containers()
+                    .front()
+                    ->bed_instances()
+                    .at(index);
+    }
+
+    const Biz::ObjectList::Bed& bed_row(std::size_t index = 0)
+    {
+        return scene_interactor.object_list_interactor()
+            .printer_groups(project_interactor.selected_project_id())
+            .lock()
+            ->at(0)
+            .beds_list->at(index);
+    }
+
+    Domain::BedRef bed_ref(std::size_t index = 0)
+    {
+        return {project_interactor.selected_config_container_id(), bed(index).id().id};
+    }
 };
 
 } // namespace
@@ -84,26 +107,8 @@ TEST_CASE_METHOD(LockUndoFixture, "Undo and redo restore the lock of a bed", "[u
 {
     scene_interactor.new_object_from_mesh(Biz::Algorithms::TriangleMesh::make_cube(20., 20., 5.));
     undo->take_snapshot(Biz::UndoSnapshotType::AddCube);
-    const auto bed = [&]() -> const Domain::BedInstance&
-    {
-        return *project_interactor.selected_project()
-                    .config_containers()
-                    .front()
-                    ->bed_instances()
-                    .front();
-    };
-    const auto bed_row = [&]() -> const Biz::ObjectList::Bed&
-    {
-        return scene_interactor.object_list_interactor()
-            .printer_groups(project_interactor.selected_project_id())
-            .lock()
-            ->at(0)
-            .beds_list->at(0);
-    };
     REQUIRE(bed().model_instances.size() == 1);
-    scene_interactor.set_bed_locked(
-        {project_interactor.selected_config_container_id(), bed().id().id}, true
-    );
+    scene_interactor.set_bed_locked(bed_ref(), true);
     undo->take_snapshot(Biz::UndoSnapshotType::Lock);
 
     undo->select_snapshot(Biz::UndoSnapshotSelection::Prev{});
@@ -114,4 +119,32 @@ TEST_CASE_METHOD(LockUndoFixture, "Undo and redo restore the lock of a bed", "[u
     CHECK(bed().locked);
     CHECK(bed_row().locked);
     CHECK(bed().model_instances.front()->locked);
+}
+
+TEST_CASE_METHOD(LockUndoFixture, "Undo and redo restore the name of a bed", "[undo]")
+{
+    const std::string default_name{bed().name()};
+    scene_interactor.set_bed_name(bed_ref(), "Front");
+    undo->take_snapshot(Biz::UndoSnapshotType::RenameBed);
+
+    undo->select_snapshot(Biz::UndoSnapshotSelection::Prev{});
+    CHECK(bed().name() == default_name);
+    CHECK(bed_row().name == default_name);
+    undo->select_snapshot(Biz::UndoSnapshotSelection::Next{});
+    CHECK(bed().name() == "Front");
+    CHECK(bed_row().name == "Front");
+}
+
+TEST_CASE_METHOD(LockUndoFixture, "Undoing the deletion of a bed restores its name", "[undo]")
+{
+    scene_interactor.add_bed_instance(project_interactor.selected_config_container_id());
+    undo->take_snapshot(Biz::UndoSnapshotType::AddBed);
+    scene_interactor.set_bed_name(bed_ref(1), "Back");
+    undo->take_snapshot(Biz::UndoSnapshotType::RenameBed);
+    scene_interactor.remove_bed_instance(bed_ref(1));
+    undo->take_snapshot(Biz::UndoSnapshotType::DeleteBed);
+
+    undo->select_snapshot(Biz::UndoSnapshotSelection::Prev{});
+    CHECK(bed(1).name() == "Back");
+    CHECK(bed_row(1).name == "Back");
 }
