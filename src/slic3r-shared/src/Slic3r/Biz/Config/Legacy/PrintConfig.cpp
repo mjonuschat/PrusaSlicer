@@ -10,6 +10,7 @@
 #include <boost/format.hpp>
 #include <set>
 #include <cmath>
+#include <list>
 #include <optional>
 #include <string_view>
 
@@ -17,6 +18,9 @@
 #include "Config.hpp"
 #include "Thumbnails.hpp"
 #include "Slic3r/Domain/enum_bitmask.hpp"
+#include "Slic3r/Domain/ConfigDefsFDM.hpp"
+#include "Slic3r/Assert.hpp"
+#include "boss/generated/BossConfigOptionKeys.hpp"
 
 #define L(s) (s)
 #define L_CONTEXT(s,d) (s)
@@ -129,7 +133,22 @@ static const t_config_enum_values s_keys_map_FuzzySkinType {
 };
 CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(FuzzySkinType)
 
-static const t_config_enum_values s_keys_map_InfillPattern {
+// A pattern at or above Domain::InfillPattern::ipCount belongs to a BOSS feature.
+static t_config_enum_values with_boss_fill_patterns(t_config_enum_values patterns)
+{
+    namespace Domain = Slic3r::Domain;
+
+    const std::vector<Domain::ConfigItemDef> &defs = Domain::get_defs_fdm().defs();
+    const auto def = std::ranges::find(defs, "fill_pattern", &Domain::ConfigItemDef::name);
+    ASSERT(def != defs.end());
+    int next_value = ipCount;
+    for (const Domain::EnumValueDef &pattern : def->init_fn().get<Domain::EnumWrapper>().def())
+        if (pattern.enum_value >= int(Domain::InfillPattern::ipCount))
+            patterns.emplace(pattern.str_serialized, next_value++);
+    return patterns;
+}
+
+static const t_config_enum_values s_keys_map_InfillPattern = with_boss_fill_patterns({
     { "rectilinear",        ipRectilinear },
     { "monotonic",          ipMonotonic },
     { "monotoniclines",     ipMonotonicLines },
@@ -150,7 +169,7 @@ static const t_config_enum_values s_keys_map_InfillPattern {
     { "supportcubic",       ipSupportCubic },
     { "lightning",          ipLightning },
     { "zigzag",             ipZigZag }
-};
+});
 CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(InfillPattern)
 
 static const t_config_enum_values s_keys_map_IroningType {
@@ -361,11 +380,83 @@ PrintConfigDef::PrintConfigDef()
     assign_printer_technology_to_unknown(this->options, ptAny);
     this->init_fff_params();
     this->init_extruder_option_keys();
+    this->init_boss_params();
     assign_printer_technology_to_unknown(this->options, ptFFF);
     this->init_sla_params();
     this->init_sla_tilt_params();
     assign_printer_technology_to_unknown(this->options, ptSLA);
     this->finalize();
+}
+
+static ConfigOptionType legacy_scalar_type(const Slic3r::Domain::ConfigItemDef &item)
+{
+    namespace Domain = Slic3r::Domain;
+
+    if (*item.type == typeid(bool))
+        return coBool;
+    if (*item.type == typeid(int))
+        return coInt;
+    if (*item.type == typeid(double))
+        return coFloat;
+    if (*item.type == typeid(std::string))
+        return coString;
+    if (*item.type == typeid(Domain::Percentage))
+        return coPercent;
+    if (*item.type == typeid(Domain::FloatOrPercentage))
+        return coFloatOrPercent;
+    PANIC("No legacy type for the BOSS setting " + item.name);
+}
+
+void PrintConfigDef::init_boss_params()
+{
+    namespace Domain = Slic3r::Domain;
+    using Location   = Domain::FDMConfigLocation;
+
+    struct EnumNames {
+        t_config_enum_names  names;
+        t_config_enum_values keys_map;
+    };
+    // The definitions point into this list, so its elements must not move.
+    static std::list<EnumNames> enums;
+
+    for (const Domain::ConfigItemDef &item : Domain::get_defs_fdm().defs()) {
+        if (! Slic3r::Boss::boss_config_option_keys().contains(item.name))
+            continue;
+
+        // BOSS 2.9 stored these as a list with one value per extruder.
+        const bool in_filament = item.location == Domain::ConfigLocation{Location::Filament};
+        const bool per_extruder = in_filament || item.location == Domain::ConfigLocation{Location::Tool}
+            || item.overrides_in.contains(Location::Filament);
+        const auto type = [per_extruder](ConfigOptionType scalar) {
+            return per_extruder ? ConfigOptionType(scalar + coVectorType) : scalar;
+        };
+
+        if (*item.type == typeid(Domain::EnumWrapper)) {
+            const Domain::ConfigValue value{item.init_fn()};
+            const Domain::EnumWrapper &wrapper = value.get<Domain::EnumWrapper>();
+            EnumNames &names = enums.emplace_back();
+            for (const Domain::EnumValueDef &def : wrapper.def()) {
+                names.keys_map.emplace(def.str_serialized, int(names.names.size()));
+                names.names.emplace_back(def.str_serialized);
+            }
+            const int default_index = names.keys_map.at(std::string(wrapper.get_string()));
+
+            ConfigOptionDef *def = this->add(item.name, type(coEnum));
+            def->set_enum(names.names, names.keys_map);
+            if (per_extruder)
+                def->set_default_value(new ConfigOptionEnumsGeneric(&names.keys_map, std::vector<int>{default_index}));
+            else
+                def->set_default_value(new ConfigOptionEnumGeneric(&names.keys_map, default_index));
+            continue;
+        }
+
+        const ConfigOptionType scalar = legacy_scalar_type(item);
+        this->add(item.name, type(scalar));
+
+        // The filament profile could override a value of the extruder.
+        if (in_filament && ! item.name.starts_with("filament_"))
+            this->add_nullable("filament_" + item.name, type(scalar));
+    }
 }
 
 void PrintConfigDef::init_common_params()

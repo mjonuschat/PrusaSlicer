@@ -15,6 +15,10 @@
     {"key": "boss_test_fixture_flag", "invalidates": ["psGCodeExport"],
      "store": {"home": "extrude_config", "field": "boss_test_fixture_flag", "kind": "scalar_bool"}},
     {"key": "boss_test_fixture_purge", "invalidates": ["psWipeTower"],
-     "store": {"home": "wipe_tower", "field": "boss_test_fixture_purge", "kind": "scalar_bool"}}
+     "store": {"home": "wipe_tower", "field": "boss_test_fixture_purge", "kind": "scalar_bool"}},
+    {"key": "boss_test_fixture_density", "invalidates": []},
+    {"key": "boss_test_fixture_mode", "invalidates": []},
+    {"key": "boss_test_fixture_slot_mode", "invalidates": []},
+    {"key": "boss_test_fixture_prime", "invalidates": []}
   ]
 }
