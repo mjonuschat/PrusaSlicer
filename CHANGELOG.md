@@ -48,6 +48,8 @@ lost during the rebase and squash based workflow.
   2.9 project is opened, including those on single objects, parts and height ranges.
   BOSS infill patterns are kept too. A project already saved in 3.x has lost these
   values, so open the original 2.9 file again.
+- Cut Connectors: fixes the holes for plugs, snaps and dowels being 0.05 mm too shallow.
+  With a very small depth tolerance, a gap stayed between the parts.
 
 ### Ported
 
