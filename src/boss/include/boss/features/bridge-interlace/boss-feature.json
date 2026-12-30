@@ -1,0 +1,21 @@
+{
+  "name": "bridge-interlace",
+  "id": 10305,
+  "key": "bridge-interlace",
+  "trait": "Slic3r::Boss::BridgeInterlaceFeature",
+  "header": "boss/features/bridge-interlace/BridgeInterlaceFeature.hpp",
+  "label": "Interlace bridge lines",
+  "components": {
+    "slic3r-domain": {
+      "capabilities": ["fdm_config"],
+      "sources": ["slic3r-domain/src/Slic3r/Domain/boss/BridgeInterlaceConfig.cpp"]
+    },
+    "libslic3r": {
+      "capabilities": ["bridge_fill"],
+      "sources": ["libslic3r/src/libslic3r/boss/bridge/interlace/BridgeInterlace.cpp"]
+    }
+  },
+  "config_options": [
+    { "key": "bridge_interlace_lines", "invalidates": ["posInfill"] }
+  ]
+}
