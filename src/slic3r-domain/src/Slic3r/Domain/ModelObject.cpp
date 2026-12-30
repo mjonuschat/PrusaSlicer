@@ -104,6 +104,7 @@ ModelObject& ModelObject::assign_copy(const ModelObject& rhs)
     this->layer_height_profile = rhs.layer_height_profile;
     this->origin_translation   = rhs.origin_translation;
     this->cut_id               = rhs.cut_id;
+    this->locked               = rhs.locked;
     this->copy_transformation_caches(rhs);
 
     this->clear_volumes();
@@ -137,6 +138,7 @@ ModelObject& ModelObject::assign_copy(ModelObject&& rhs)
     this->layer_config_ranges  = std::move(rhs.layer_config_ranges);
     this->layer_height_profile = std::move(rhs.layer_height_profile);
     this->origin_translation   = std::move(rhs.origin_translation);
+    this->locked               = rhs.locked;
     this->copy_transformation_caches(rhs);
 
     this->clear_volumes();

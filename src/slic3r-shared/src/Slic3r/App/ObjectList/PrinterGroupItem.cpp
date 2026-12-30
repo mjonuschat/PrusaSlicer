@@ -11,6 +11,8 @@
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/I18N.hpp"
 
+#include <algorithm>
+
 namespace Slic3r::App::ObjectList {
 
 using namespace Yoga;
@@ -19,7 +21,8 @@ ConfigContainerButton::ConfigContainerButton(
     const std::string& name,
     std::function<void()>&& remove_fn,
     std::function<void()>&& duplicate_fn,
-    std::function<void()>&& add_bed_fn
+    std::function<void()>&& add_bed_fn,
+    std::function<bool()>&& can_remove_fn
 )
 {
     set_object_name("ConfigContainerButton");
@@ -58,17 +61,16 @@ ConfigContainerButton::ConfigContainerButton(
         ->callbacks()
         .action = std::move(duplicate_fn);
 
-    callbacks().secondary_action = [this]() { m_cc_context_menu->open(); };
+    callbacks().secondary_action = [this, can_remove = std::move(can_remove_fn)]()
+    {
+        m_delete_cc_menu_item->set_enabled(can_remove());
+        m_cc_context_menu->open();
+    };
 }
 
 void ConfigContainerButton::set_name(const std::string& name)
 {
     m_name->set_text(name);
-}
-
-void ConfigContainerButton::set_enable_remove(bool enable)
-{
-    m_delete_cc_menu_item->set_enabled(enable);
 }
 
 PrinterGroupItem::PrinterGroupItem(
@@ -90,7 +92,8 @@ PrinterGroupItem::PrinterGroupItem(
         state.name,
         [this]() { remove_config_container(); },
         [this]() { duplicate_config_container(); },
-        [this]() { add_bed(); }
+        [this]() { add_bed(); },
+        [this]() { return can_remove_config_container(); }
     );
 
     m_beds_list_view = emplace_back<BedListView>(BedListViewFactory(
@@ -116,12 +119,20 @@ void PrinterGroupItem::on_data_update()
 {
     m_cc_button->set_name(state()->name);
 
-    // Don't allow to delete last config container
-    const size_t containers_cnt =
-        m_project_interactor.scene_interactor().selected_project_config_containers().size();
-    m_cc_button->set_enable_remove(containers_cnt > 1);
-
     m_beds_list_view->set_source_list(state()->beds_list.get());
+}
+
+bool PrinterGroupItem::can_remove_config_container() const
+{
+    // Don't allow to delete the last config container or one with a locked bed.
+    const Domain::Project& project = m_project_interactor.selected_project();
+    const Domain::ConfigContainer* config_container =
+        project.find_config_container(state()->config_container_id);
+    return project.config_containers().size() > 1 && config_container != nullptr
+        && std::ranges::none_of(
+            config_container->bed_instances(),
+            [](const auto& bed_instance) { return bed_instance->locked; }
+        );
 }
 
 void PrinterGroupItem::remove_config_container()
@@ -177,6 +188,16 @@ bool PrinterGroupItem::start_renaming(const Domain::ElementRef& element)
 {
     for (size_t i = 0; i < m_beds_list_view->list_item_count(); ++i) {
         if (m_beds_list_view->item_at(i)->start_renaming(element)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool PrinterGroupItem::start_renaming_bed(const Domain::BedRef& bed)
+{
+    for (size_t i = 0; i < m_beds_list_view->list_item_count(); ++i) {
+        if (m_beds_list_view->item_at(i)->start_renaming_bed(bed)) {
             return true;
         }
     }

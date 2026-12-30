@@ -1547,7 +1547,8 @@ Biz::Slicing::UpdateResult Print::apply(
     const MetadataSerializeFn& serializer,
     const Domain::ModelWipeTower& wipe_tower,
     const std::optional<Domain::CustomGCode::Info>& custom_gcode,
-    const std::vector<unsigned>& extruder_candidates
+    const std::vector<unsigned>& extruder_candidates,
+    const std::string& bed_number
 )
 {
     const bool could_have_had_wipe_tower{can_have_wipe_tower()};
@@ -1621,6 +1622,11 @@ Biz::Slicing::UpdateResult Print::apply(
         metadata,
         bed_name
     );
+    m_placeholder_parser->set("bed_number", bed_number);
+    const InvalidatedSteps bed_number_invalidated_steps{
+        bed_number != m_bed_number ? FDMPrintSteps{psGCodeExport} : FDMPrintSteps{}
+    };
+    m_bed_number = bed_number;
 
     InvalidatedSteps wipe_tower_invalidated_steps;
     if (can_have_wipe_tower()) {
@@ -1651,6 +1657,10 @@ Biz::Slicing::UpdateResult Print::apply(
 
     m_custom_gcode = custom_gcode;
 
+    const InvalidatedSteps bed_name_invalidated_steps{
+        bed_name != m_bed_name ? FDMPrintSteps{psGCodeExport} : FDMPrintSteps{}
+    };
+    m_bed_name = bed_name;
 
     delete_old_model_objects(m_model.objects, model_sync_result->model_objects);
     m_model.objects = model_sync_result->model_objects;
@@ -1684,10 +1694,12 @@ Biz::Slicing::UpdateResult Print::apply(
         {hw_config_invalidated_steps,
          wipe_tower_invalidated_steps,
          custom_gcode_invalidated_steps,
+         bed_name_invalidated_steps,
          model_sync_result->invalidated_steps,
          changed_objects_invalidated_steps,
          deleted_objects_invalidated_steps,
-         virtual_extruders_invalidated_steps}
+         virtual_extruders_invalidated_steps,
+         bed_number_invalidated_steps}
     )};
 
     if (can_have_wipe_tower()) {

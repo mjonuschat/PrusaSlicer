@@ -102,6 +102,31 @@ TEST_CASE_METHOD(SceneToolGroupFixture, "MCP transform_objects moves and scales 
         }
     }
 
+    SECTION("a locked object is refused")
+    {
+        project_interactor.scene_interactor().set_object_locked({object_id}, true);
+        CHECK(call_tool(
+                  "transform_objects",
+                  {{"object_ids", {object_id}}, {"translate", {5.0, 0.0, 0.0}}}
+        ).is_error);
+    }
+
+    SECTION("a move onto a locked bed is refused")
+    {
+        Slic3r::Biz::Scene::SceneInteractor& scene_interactor = project_interactor.scene_interactor();
+        const Slic3r::Domain::SelectionId container_id = project_interactor.selected_config_container_id();
+        const Slic3r::Domain::BedInstance& bed         = scene_interactor.add_bed_instance(container_id);
+        scene_interactor.set_bed_locked({container_id, bed.id().id}, true);
+        const Slic3r::Domain::Vec3d offset = bed.transformation.get_offset();
+
+        CHECK(call_tool(
+                  "transform_objects",
+                  {{"object_ids", {object_id}}, {"translate", {offset.x(), offset.y(), 0.0}}}
+        ).is_error);
+        CHECK(get_objects()[0]["instances"][0]["bounding_box"] == original_box);
+        CHECK(bed.model_instances.empty());
+    }
+
     SECTION("a call without any change is refused")
     {
         CHECK(call_tool("transform_objects", {{"object_ids", {object_id}}}).is_error);

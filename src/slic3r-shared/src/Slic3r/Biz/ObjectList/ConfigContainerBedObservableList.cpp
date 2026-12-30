@@ -94,7 +94,8 @@ void ConfigContainerBedObservableList::update_data()
             selected,
             has_wipe_tower,
             wipe_tower_selected,
-            status_code
+            status_code,
+            bed->locked
         );
     }
 
@@ -130,6 +131,40 @@ void ConfigContainerBedObservableList::on_wipe_tower_moved(Domain::SlicingId sli
 void ConfigContainerBedObservableList::on_wipe_tower_removed(Domain::SlicingId slicing_id)
 {
     refresh_selection(slicing_id.project_id, SelectionType::WipeTower);
+}
+
+void ConfigContainerBedObservableList::
+    on_bed_renamed(Domain::SelectionId project_id, const Domain::BedRef& bed)
+{
+    if (m_project_id != project_id || m_config_container_id != bed.config_container_id) {
+        return;
+    }
+
+    const auto it = std::find_if(
+        m_items.begin(),
+        m_items.end(),
+        [&bed](const Bed& item) { return item.id == bed.instance_id; }
+    );
+    if (it == m_items.end()) {
+        return;
+    }
+
+    const Domain::BedInstance* bed_instance =
+        m_project_interactor.project(m_project_id).find_bed_instance_by_id(bed.instance_id);
+    if (bed_instance == nullptr) {
+        return;
+    }
+
+    it->name = bed_instance->name();
+    const IndexRange index_range(std::distance(m_items.begin(), it));
+    this->invoke_listeners<IListObserver<Bed>>(
+        [index_range](auto* l) { l->on_updated(index_range); }
+    );
+}
+
+void ConfigContainerBedObservableList::on_model_reloaded(Domain::SelectionId project_id)
+{
+    refresh_selection(project_id, SelectionType::Bed);
 }
 
 void ConfigContainerBedObservableList::on_selected_bed_instances_changed(
@@ -190,6 +225,9 @@ void ConfigContainerBedObservableList::
                     && !bed_selection->empty()
                     && bed_selection->is_selected({m_config_container_id, bed_id});
             }
+
+            it->name   = bed->name();
+            it->locked = bed->locked;
 
             const IndexRange index_range(std::distance(m_items.begin(), it));
             this->invoke_listeners<IListObserver<Bed>>(

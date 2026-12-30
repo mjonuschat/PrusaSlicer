@@ -622,6 +622,10 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Scene/OrientedBoundingBox.hpp
         src/Slic3r/Biz/Scene/OrientedBoundingBox.cpp
         include/Slic3r/App/Plater/ISelectionExtentsChangedListener.hpp
+        include/Slic3r/Biz/Scene/CenterOnBed.hpp
+        src/Slic3r/Biz/Scene/CenterOnBed.cpp
+        include/Slic3r/Biz/Scene/Lock.hpp
+        src/Slic3r/Biz/Scene/Lock.cpp
         include/Slic3r/Biz/Scene/SelectionExtents.hpp
         src/Slic3r/Biz/Scene/SelectionExtents.cpp
 
@@ -1758,6 +1762,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Config/FavoriteButtonTests.cpp
 
             test/Slic3r/App/Undo/ToolStateSerializeTests.cpp
+            test/Slic3r/App/Undo/LockUndoTests.cpp
 
             test/Slic3r/App/Scene/Node.cpp
             test/Slic3r/App/Scene/Ray.cpp
@@ -1780,8 +1785,11 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectLocalTests.cpp
             test/Slic3r/Biz/ConnectPrinter/ConnectPrinterTests.cpp
             test/Slic3r/Biz/UserAccount/ConnectUtilsTests.cpp
+            test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp
             test/Slic3r/Biz/Scene/SceneInteractorTests.cpp
             test/Slic3r/Biz/SlaPointsOperationsTests.cpp
+            test/Slic3r/Biz/Scene/CenterOnBedTests.cpp
+            test/Slic3r/Biz/Scene/LockTests.cpp
             test/Slic3r/Biz/Scene/VirtualBedPreviewTests.cpp
             test/Slic3r/Biz/Scene/MeshErrorsTests.cpp
             test/Slic3r/Biz/ObjectList/ObjectListSelectionTests.cpp

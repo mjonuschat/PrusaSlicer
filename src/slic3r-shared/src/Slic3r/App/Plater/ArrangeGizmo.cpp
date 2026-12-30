@@ -273,9 +273,23 @@ Settings ArrangeGizmo::default_settings() const
     return settings;
 }
 
-static void append_printable_instances(Domain::ConstModelInstanceList& destination, const Domain::ModelInstanceList& source) {
+static bool is_locked(const Domain::ModelInstance& instance)
+{
+    return instance.locked || instance.get_object()->locked;
+}
+
+static void append_arrangeable_instances(Domain::ConstModelInstanceList& destination, const Domain::ModelInstanceList& source) {
     for (const Domain::ModelInstance* instance : source) {
-        if (instance->printable) {
+        if (instance->printable && !is_locked(*instance)) {
+            destination.push_back(instance);
+        }
+    }
+}
+
+static void append_locked_instances(Domain::ConstModelInstanceList& destination, const Domain::ModelInstanceList& source)
+{
+    for (const Domain::ModelInstance* instance : source) {
+        if (is_locked(*instance)) {
             destination.push_back(instance);
         }
     }
@@ -288,16 +302,20 @@ void ArrangeGizmo::arrange_selected_config_container()
     Domain::ConstModelInstanceList instances{};
     std::vector<Biz::BedToArrange> beds;
     for (const auto& bed_instance : config_container.bed_instances()) {
-        append_printable_instances(instances, bed_instance->model_instances);
-        beds.push_back(
-            {Domain::BedRef{config_container.id().id, bed_instance->id().id},
-             bed_instance->index()});
+        if (bed_instance->locked) {
+            continue;
+        }
+        append_arrangeable_instances(instances, bed_instance->model_instances);
+        Biz::BedToArrange bed{
+            {config_container.id().id, bed_instance->id().id}, bed_instance->index()};
+        append_locked_instances(bed.fixed, bed_instance->model_instances);
+        beds.push_back(bed);
     }
 
     const Domain::ModelInstanceList& unplaced_instances{
         m_project_interactor.scene_interactor().unplaced_model_instances(
             m_project_interactor.selected_project_id())};
-    append_printable_instances(instances, unplaced_instances);
+    append_arrangeable_instances(instances, unplaced_instances);
 
     m_arrange_interactor.arrange(
         m_project_interactor.selected_project_id(),
@@ -321,6 +339,9 @@ void ArrangeGizmo::arrange_selection_in_selected_config_container()
 
     std::vector<Biz::BedToArrange> beds;
     for (const auto& bed_instance : config_container.bed_instances()) {
+        if (bed_instance->locked) {
+            continue;
+        }
         Biz::BedToArrange
             bed{{config_container.id().id, bed_instance->id().id}, bed_instance->index()};
 
@@ -334,7 +355,7 @@ void ArrangeGizmo::arrange_selection_in_selected_config_container()
             const Domain::ElementRef instance_ref{
                 instance->get_object()->id().id, instance->id().id
             };
-            if (!selection.is_selected(instance_ref)) {
+            if (!selection.is_selected(instance_ref) || is_locked(*instance)) {
                 bed.fixed.push_back(instance);
             }
         }
@@ -345,7 +366,7 @@ void ArrangeGizmo::arrange_selection_in_selected_config_container()
     for (const Domain::ElementRef& instance_ref : selection.elements) {
         const Domain::ModelInstance* instance{
             project.find_instance_by_id(instance_ref.object_id, instance_ref.instance_id)};
-        if (!instance) {
+        if (!instance || is_locked(*instance)) {
             continue;
         }
         instances.push_back(instance);
@@ -377,13 +398,14 @@ void ArrangeGizmo::arrange_selected_beds()
         const Domain::BedInstance* bed_instance{
             project.find_bed_instance_by_id(bed_ref.instance_id)};
 
-        if (!bed_instance) {
+        if (!bed_instance || bed_instance->locked) {
             continue;
         }
 
         bed_to_arrange.index = bed_instance->index();
 
-        append_printable_instances(bed_to_arrange.arrangeable, bed_instance->model_instances);
+        append_arrangeable_instances(bed_to_arrange.arrangeable, bed_instance->model_instances);
+        append_locked_instances(bed_to_arrange.fixed, bed_instance->model_instances);
         beds_to_arrange.push_back(bed_to_arrange);
     }
 
@@ -422,7 +444,7 @@ void ArrangeGizmo::arrange_selection_on_selected_beds()
         const Domain::BedInstance* bed_instance{
             project.find_bed_instance_by_id(bed_ref.instance_id)};
 
-        if (!bed_instance) {
+        if (!bed_instance || bed_instance->locked) {
             continue;
         }
 
@@ -432,7 +454,7 @@ void ArrangeGizmo::arrange_selection_on_selected_beds()
             const Domain::ElementRef instance_ref{
                 instance->get_object()->id().id, instance->id().id
             };
-            if (!selection.is_selected(instance_ref)) {
+            if (!selection.is_selected(instance_ref) || is_locked(*instance)) {
                 bed_to_arrange.fixed.push_back(instance);
             } else {
                 bed_to_arrange.arrangeable.push_back(instance);
@@ -447,7 +469,7 @@ void ArrangeGizmo::arrange_selection_on_selected_beds()
     for (const Domain::ElementRef& instance_ref : selection.elements) {
         const Domain::ModelInstance* instance{
             project.find_instance_by_id(instance_ref.object_id, instance_ref.instance_id)};
-        if (!instance || on_bed.contains(instance)) {
+        if (!instance || is_locked(*instance) || on_bed.contains(instance)) {
             continue;
         }
         extra.push_back(instance);

@@ -170,6 +170,7 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                 case MenuItemName::DeleteSelectedSvgOrText:
                 case MenuItemName::DeleteSelectedVolume:
                     return Biz::_u8L("Delete");
+                case MenuItemName::RenameBed:
                 case MenuItemName::RenameObject:
                 case MenuItemName::RenameVolume:
                     return Biz::_u8L("Rename");
@@ -207,12 +208,21 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                 case MenuItemName::MirrorMultiObjectsZ:
                 case MenuItemName::MirrorVolumeZ:
                     return Biz::_u8L("Along Z axis");
+                case MenuItemName::CenterObject:
+                case MenuItemName::CenterMultiObjects:
+                    // TRN Context menu item. Moves the selected objects to the center of the bed.
+                    return Biz::_u8L("Center");
                 case MenuItemName::ScaleToPrintVolume:
                     return Biz::_u8L("Scale to print volume");
                 case MenuItemName::FixMultiObjectWithRepairAlgorithm:
                 case MenuItemName::FixObjectWithRepairAlgorithm:
                 case MenuItemName::FixVolumeWithRepairAlgorithm:
                     return Biz::_u8L("Fix by Windows repair algorithm");
+                case MenuItemName::LockedBed:
+                case MenuItemName::LockedObject:
+                case MenuItemName::LockedMultiObjects:
+                    // TRN Checkable context menu item. A locked object keeps its place, a locked bed keeps all its objects.
+                    return Biz::_u8L("Locked");
                 case MenuItemName::PrintableObject:
                 case MenuItemName::PrintableMultiObjects:
                     return Biz::_u8L("Printable");

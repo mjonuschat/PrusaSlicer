@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/Types.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -63,6 +64,9 @@ bool QuickDragGizmo::on_drag_start(const Scene::GizmoEventContext& ctx)
             || selection.is_selected({ tag->object_id, tag->instance_id, 0 }));
     if (!already_selected) {
         m_selection_handler.mark_selected(*n->node, true, true);
+    }
+    if (Biz::Scene::is_selection_locked(m_scene_interactor)) {
+        return false;
     }
 
     m_was_off_bed = false;

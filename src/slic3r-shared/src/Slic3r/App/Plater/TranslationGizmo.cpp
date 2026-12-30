@@ -7,6 +7,7 @@
 #include <numbers>
 
 #include "Slic3r/Domain/Color.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 
 namespace Slic3r::App::Plater {
@@ -292,7 +293,8 @@ void TranslationGizmo::on_scene_selection_changed(
 }
 
 bool TranslationGizmo::enabled() const {
-    return !m_scene_interactor.object_selection().empty();
+    return !m_scene_interactor.object_selection().empty()
+        && !Biz::Scene::is_selection_locked(m_scene_interactor);
 }
 
 std::unique_ptr<GizmoWindow> TranslationGizmo::release_ui_window()

@@ -25,6 +25,7 @@ struct Bed
     bool has_wipe_tower{false};
     bool wipe_tower_selected{false};
     std::optional<Biz::Slicing::StatusCode> status_code;
+    bool locked{false};
 };
 
 /**
@@ -66,6 +67,8 @@ public:
     ) override;
     void on_wipe_tower_moved(Domain::SlicingId slicing_id) override;
     void on_wipe_tower_removed(Domain::SlicingId slicing_id) override;
+    void on_bed_renamed(Domain::SelectionId project_id, const Domain::BedRef& bed) override;
+    void on_model_reloaded(Domain::SelectionId project_id) override;
 
     // ISelectedBedInstancesChangedListener
     void on_selected_bed_instances_changed(

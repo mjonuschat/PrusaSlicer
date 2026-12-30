@@ -89,6 +89,8 @@ static std::string to_string(Biz::UndoSnapshotType type)
         return _u8L("Revert scale");
     case Type::Mirror:
         return _u8L("Mirror");
+    case Type::Center:
+        return _u8L("Center");
     case Type::PlaceOnFace:
         return _u8L("Place on face");
     case Type::Arrange:
@@ -221,6 +223,8 @@ static std::string to_string(Biz::UndoSnapshotType type)
         return _u8L("Add a bed");
     case Type::DeleteBed:
         return _u8L("Delete a bed");
+    case Type::RenameBed:
+        return _u8L("Rename a bed");
     case Type::SelectPrinterPreset:
         return _u8L("Select a printer");
     case Type::SetPartSettingsValue:
@@ -235,6 +239,10 @@ static std::string to_string(Biz::UndoSnapshotType type)
         return _u8L("Merge to object");
     case Type::InvalidateCutInfo:
         return _u8L("Invalidate cut info");
+    case Type::Lock:
+        return _u8L("Lock");
+    case Type::Unlock:
+        return _u8L("Unlock");
     case Type::SetAsPrintable:
         return _u8L("Change printable state");
     case Type::ChangeVolumeType:

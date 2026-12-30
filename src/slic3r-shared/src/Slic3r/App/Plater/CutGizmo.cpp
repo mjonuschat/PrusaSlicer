@@ -35,6 +35,7 @@
 #include "Slic3r/Domain/enum_bitmask.hpp"
 
 #include "Slic3r/Math.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 using namespace Slic3r::App::Yoga;
 
@@ -754,7 +755,8 @@ bool CutGizmo::enabled() const
 {
     const Biz::Scene::ObjectSelection& selection =
         m_project_interactor->scene_interactor().object_selection();
-    return selection.state() == Biz::Scene::SelectionState::WholeInstance;
+    return selection.state() == Biz::Scene::SelectionState::WholeInstance
+        && !Biz::Scene::is_selection_shape_locked(m_project_interactor->scene_interactor());
 }
 
 GizmoWindowPtr CutGizmo::release_ui_window()

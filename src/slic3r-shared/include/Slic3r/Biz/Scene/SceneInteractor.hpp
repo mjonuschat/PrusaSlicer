@@ -189,6 +189,11 @@ public:
     )
     {}
 
+    /**
+     * @brief Called whenever a bed's custom name is changed via set_bed_name.
+     */
+    virtual void on_bed_renamed(Domain::SelectionId project_id, const Domain::BedRef& bed) {}
+
     virtual void on_wipe_tower_changed(Domain::SlicingId slicing_id, const Slicing::WipeTowerGeometry& wipe_tower) {}
     virtual void on_wipe_tower_moved(Domain::SlicingId slicing_id) {}
     virtual void on_wipe_tower_removed(Domain::SlicingId slicing_id) {}
@@ -390,6 +395,12 @@ public:
     void edit_name(const Domain::ElementRef& id, const std::string& new_name);
 
     /**
+     * @brief Sets the custom name of a bed in the selected project. An empty name restores the
+     * default "Bed N" name. Does nothing when the bed does not exist.
+     */
+    void set_bed_name(const Domain::BedRef& bed, const std::string& new_name);
+
+    /**
      * @brief Whether moving @p volume before/after @p target changes the volume order.
      * Both have to be volumes of the same object and of the same type,
      * so the volumes stay grouped by type.
@@ -411,6 +422,14 @@ public:
     );
 
     void set_printable(const Domain::ElementRef& id, bool is_printable);
+    /**
+     * @brief Locks or unlocks the object @p id refers to. See Lock.hpp for what a lock does.
+     */
+    void set_object_locked(const Domain::ElementRef& id, bool is_locked);
+    /**
+     * @brief Locks or unlocks @p bed with everything on it. See Lock.hpp for what a lock does.
+     */
+    void set_bed_locked(const Domain::BedRef& bed, bool is_locked);
     void set_selected_instances_printable(bool is_printable);
     bool selected_instances_printable() const;
     void extract_selected_instances();
@@ -771,12 +790,16 @@ struct TransformMemento
     Elements elements;
     bool forced_volume_mode {false};
     BedTrackingChanges changes;
+    // Instances that were on a locked bed at the start. A new object can be created on one and has to
+    // be moved away, while a move onto a locked bed is undone.
+    std::set<std::size_t> started_on_locked_bed;
 
     void reset()
     {
         elements.clear();
         forced_volume_mode = false;
         changes = {};
+        started_on_locked_bed.clear();
     }
 };
 

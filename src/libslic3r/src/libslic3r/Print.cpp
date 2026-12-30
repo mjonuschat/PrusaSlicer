@@ -559,7 +559,9 @@ Biz::Slicing::UpdateResult Print::update(
             serializer,
             bed.wipe_tower,
             bed.custom_gcode,
-            extruder_candidates
+            extruder_candidates,
+            // Two digits, like the {bed_number} of the output file name. Index 0 is no number.
+            bed.index() == 0 ? std::string{} : fmt::format("{:02}", bed.index())
         );
         if (!is_any_printable(model.objects)) {
             result.status = ApplyStatus::Empty{};

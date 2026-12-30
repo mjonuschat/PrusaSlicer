@@ -14,6 +14,7 @@
 #include "Slic3r/Biz/Mcp/ToolOperation.hpp"
 #include "Slic3r/Biz/Mcp/ToolRegistry.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
 #include "Slic3r/Domain/ModelInstance.hpp"
 #include "Slic3r/Domain/ModelObject.hpp"
@@ -468,6 +469,12 @@ CallToolResult SceneToolGroup::transform_objects(const nlohmann::json& arguments
         return CallToolResult::error(objects.error());
     }
 
+    for (const Domain::ModelObject* object : *objects) {
+        if (Biz::Scene::is_shape_locked(*object)) {
+            return CallToolResult::error("The object " + object->name + " is locked. Unlock the object or its bed first.");
+        }
+    }
+
     Domain::BoundingBox3d bounding_box;
     for (const Domain::ModelObject* object : *objects) {
         for (const Domain::ModelInstance* instance : object->instances) {
@@ -503,8 +510,18 @@ CallToolResult SceneToolGroup::transform_objects(const nlohmann::json& arguments
 
     Biz::Scene::SceneInteractor& scene_interactor = m_project_interactor.scene_interactor();
     scene_interactor.set_object_selection(select_instances(*objects));
+    // A tilt or a scale can change the parts instead of the instances.
+    const Domain::ModelObject& first_object      = *objects->front();
+    const Domain::Transform3d instance_transform = first_object.instances.front()->get_matrix();
+    const Domain::Transform3d part_transform     = first_object.volumes.front()->get_matrix();
     scene_interactor
         .transform_selection(transform.matrix(), arguments.at("place_on_bed").get<bool>());
+    const bool is_unchanged =
+        first_object.instances.front()->get_matrix().isApprox(instance_transform)
+        && first_object.volumes.front()->get_matrix().isApprox(part_transform);
+    if (is_unchanged && !transform.isApprox(Domain::Transform3d::Identity())) {
+        return CallToolResult::error("The objects did not move, because they would be on a locked bed.");
+    }
     m_project_interactor.undo_provider().take_snapshot(
         is_scaled      ? UndoSnapshotType::SetScale :
             is_rotated ? UndoSnapshotType::SetRotation :

@@ -245,7 +245,8 @@ void serialize(Archive& ar, Slic3r::Domain::ModelInstance& model_instance)
     ar(cereal::base_class<Slic3r::Domain::ObjectBase>(&model_instance),
        model_instance.m_transformation,
        model_instance.print_volume_state,
-       model_instance.printable);
+       model_instance.printable,
+       model_instance.locked);
 }
 
 template <class Archive>
@@ -362,6 +363,7 @@ void load(Archive& ar, Slic3r::Domain::ModelObject& model_object)
        model_object.m_raw_mesh_bounding_box_valid,
        model_object.cut_connectors,
        model_object.cut_id,
+       model_object.locked,
        model_object.layer_config_ranges);
 
     load_separate_chunk(ar, model_object.layer_height_profile);
@@ -399,6 +401,7 @@ void save(Archive& ar, const Slic3r::Domain::ModelObject& model_object)
        model_object.m_raw_mesh_bounding_box_valid,
        model_object.cut_connectors,
        model_object.cut_id,
+       model_object.locked,
        model_object.layer_config_ranges);
 
     save_separate_chunk_with_version(

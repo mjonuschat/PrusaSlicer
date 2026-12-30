@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
@@ -28,6 +29,15 @@ struct ArrangeEventsListener : Biz::IArrangeEventsListener
     }
 
     Domain::ElementRefs not_arranged;
+};
+
+struct NoUndo final : Biz::IUndoProvider
+{
+    void take_snapshot(Biz::UndoSnapshotType) override {}
+    void select_snapshot(Biz::UndoSnapshotSelection::Variant) override {}
+    bool is_undo_possible() const override { return false; }
+    bool is_redo_possible() const override { return false; }
+    bool is_restoring_snapshot() const override { return false; }
 };
 
 struct ArrangeInteractorFixture
@@ -75,6 +85,18 @@ struct ArrangeInteractorFixture
         return instance;
     }
 
+    void wait_for(const bool& finished)
+    {
+        using namespace std::chrono_literals;
+
+        const auto wait_start{std::chrono::steady_clock::now()};
+        while (!finished && (std::chrono::steady_clock::now() - wait_start) < 5s) {
+            dispatcher.dispatch_enqueued();
+            std::this_thread::sleep_for(1ms);
+        }
+        REQUIRE(finished);
+    }
+
     Domain::ElementRef instance_ref(const Domain::ModelInstance* instance) const
     {
         return Domain::ElementRef{instance->get_object()->id().id, instance->id().id};
@@ -110,8 +132,6 @@ struct ArrangeInteractorFixture
         const Domain::ConstModelInstanceList& extra,
         const Biz::Arrange::Settings& settings = Biz::Arrange::Settings{})
     {
-        using namespace std::chrono_literals;
-
         bool finished{false};
         arrange_interactor.arrange(
             project_id,
@@ -121,13 +141,7 @@ struct ArrangeInteractorFixture
             settings,
             [&finished]() { finished = true; });
 
-        const auto wait_start{std::chrono::steady_clock::now()};
-        while (!finished && (std::chrono::steady_clock::now() - wait_start) < 5s) {
-            dispatcher.dispatch_enqueued();
-            std::this_thread::sleep_for(1ms);
-        }
-
-        REQUIRE(finished);
+        wait_for(finished);
     }
 
     /// Arranges the instances of @p object only. Other objects near the origin change how the pile
@@ -233,6 +247,90 @@ TEST_CASE_METHOD(
     CHECK(config_container->bed_instances().size() > beds_before);
     CHECK(project->unplaced_model_instances().empty());
     CHECK(arrange_listener.not_arranged.empty());
+}
+
+TEST_CASE_METHOD(
+    ArrangeInteractorFixture,
+    "Arrange puts an object inside of a fixed one unless the geometry is convex",
+    "[ArrangeInteractor]")
+{
+    // A square frame that leaves no room for the object between itself and the edge of the bed.
+    const Domain::Bed& bed{*project->bed_container().beds().front()};
+    const Domain::Vec2d bed_size{bed.contour_aabb_extent()};
+    const double side{std::min(bed_size.x(), bed_size.y()) * 0.95};
+    const double wall{side * 0.05};
+    Domain::TriangleMesh frame_mesh;
+    for (const auto& [size, position] :
+         {std::pair{Domain::Vec3f(side, wall, 5.f), Domain::Vec3f(0.f, 0.f, 0.f)},
+          std::pair{Domain::Vec3f(side, wall, 5.f), Domain::Vec3f(0.f, side - wall, 0.f)},
+          std::pair{Domain::Vec3f(wall, side, 5.f), Domain::Vec3f(0.f, 0.f, 0.f)},
+          std::pair{Domain::Vec3f(wall, side, 5.f), Domain::Vec3f(side - wall, 0.f, 0.f)}})
+    {
+        Domain::TriangleMesh box{
+            Biz::Algorithms::TriangleMesh::make_cube(size.x(), size.y(), size.z())};
+        box.translate(position);
+        frame_mesh.merge(box);
+    }
+    const Domain::ElementRef frame_ref{
+        scene_interactor.new_object_from_mesh(std::move(frame_mesh)).front()};
+    Domain::Transform3d to_center{Domain::Transform3d::Identity()};
+    to_center.translate(
+        Domain::Vec3d{bed.center().x() - side / 2., bed.center().y() - side / 2., 0.});
+    scene_interactor.transform_selection(to_center.matrix());
+    const Domain::ModelInstance* frame{
+        project->find_instance_by_id(frame_ref.object_id, frame_ref.instance_id)};
+
+    const Domain::SelectionId config_container_id{config_container->id().id};
+    const Domain::BedInstance& bed_instance{*config_container->bed_instances().front()};
+    Biz::BedToArrange bed_to_arrange{
+        {config_container_id, bed_instance.id().id}, bed_instance.index()};
+    bed_to_arrange.fixed.push_back(frame);
+
+    Biz::Arrange::Settings settings;
+    SECTION("balanced geometry")
+    {
+        settings.fixed_geometry = Biz::Arrange::GeometryHandling::Arbitrary;
+        run_arrange({bed_to_arrange}, config_container_id, {initial_instance}, settings);
+        CHECK(config_container->bed_instances().size() == 1);
+        CHECK(bed_instance.model_instances.size() == 2);
+    }
+    SECTION("fast geometry")
+    {
+        run_arrange({bed_to_arrange}, config_container_id, {initial_instance}, settings);
+        CHECK(config_container->bed_instances().size() == 2);
+    }
+}
+
+TEST_CASE_METHOD(
+    ArrangeInteractorFixture,
+    "Added instances do not go to a locked bed",
+    "[ArrangeInteractor]")
+{
+    const Domain::SelectionId config_container_id{config_container->id().id};
+    const auto& beds{config_container->bed_instances()};
+    const auto bed_ref{[&](std::size_t index)
+                       { return Domain::BedRef{config_container_id, beds[index]->id().id}; }};
+    project_interactor.set_undo_provider(std::make_unique<NoUndo>());
+    scene_interactor.delete_selected_elements();
+    REQUIRE(beds.front()->model_instances.empty());
+
+    const int bed_count{GENERATE(1, 2)};
+    if (bed_count == 2) {
+        scene_interactor.add_bed_instance(config_container_id);
+    }
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+
+    const Domain::ModelInstance* added{add_cube(0.25)};
+    bool finished{false};
+    arrange_interactor.arrange_added_instances(
+        project_id, {instance_ref(added)}, bed_ref(0), Biz::UndoSnapshotType::AddCube);
+    arrange_interactor.run_when_added_arranged([&finished]() { finished = true; });
+    wait_for(finished);
+
+    // Without another bed a new one is added.
+    REQUIRE(beds.size() == 2);
+    CHECK(beds[0]->model_instances.empty());
+    CHECK(beds[1]->model_instances.size() == 1);
 }
 
 TEST_CASE_METHOD(

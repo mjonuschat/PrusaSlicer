@@ -94,7 +94,9 @@ enum class MenuItemName
     ArrangeBed,
     ArrangeSelectionBed,
     SelectAllOnBed,
+    LockedBed,
     DeleteBed,
+    RenameBed,
 
     ObjectContextMenu,
     CopyObject,
@@ -113,6 +115,7 @@ enum class MenuItemName
     MirrorObjectX,
     MirrorObjectY,
     MirrorObjectZ,
+    CenterObject,
     ScaleToPrintVolume,
     FixObjectWithRepairAlgorithm,
     AddVolume,
@@ -155,6 +158,7 @@ enum class MenuItemName
     InvalidateCutInfo,
     SetAsSeparateObject,
     PrintableObject,
+    LockedObject,
 
     MultiObjectsContextMenu,
     CopyMultiObjects,
@@ -165,8 +169,10 @@ enum class MenuItemName
     MirrorMultiObjectsX,
     MirrorMultiObjectsY,
     MirrorMultiObjectsZ,
+    CenterMultiObjects,
     FixMultiObjectWithRepairAlgorithm,
     PrintableMultiObjects,
+    LockedMultiObjects,
 
     SvgOrTextContextMenu,
     EditSvgOrText,

@@ -118,14 +118,18 @@ struct CommandName
     static constexpr const char* ArrangeSelectionBed = "arrange-selection-bed";
     static constexpr const char* SelectAllOnBed      = "select-all-on-bed";
     static constexpr const char* DeleteBed           = "delete-bed";
+    static constexpr const char* LockBed             = "lock-bed";
+    static constexpr const char* RenameBed           = "rename-bed";
 
     static constexpr const char* SetNumberOfInstances   = "set-number-of-instances";
     static constexpr const char* FixWithRepairAlgorithm = "fix-with-repair-algorithm";
     static constexpr const char* SetAsPrintable         = "set-as-printable";
+    static constexpr const char* LockObjects            = "lock-objects";
     static constexpr const char* SplitToVolumes         = "split-to-volumes";
     static constexpr const char* MirrorX                = "mirror-x";
     static constexpr const char* MirrorY                = "mirror-y";
     static constexpr const char* MirrorZ                = "mirror-z";
+    static constexpr const char* Center                 = "center";
 
     static constexpr const char* PluginExecutePrefix = "plugin-execute-";
     static constexpr const char* PluginRescan = "plugin-rescan";

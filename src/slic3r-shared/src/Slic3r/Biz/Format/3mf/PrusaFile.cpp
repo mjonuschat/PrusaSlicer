@@ -1465,9 +1465,10 @@ constexpr std::string_view OBJECT_SETTINGS_SLA = "object_settings_sla";
 constexpr std::string_view LAYER_HEIGHT_PROFILE="layerHeightProfile";
 constexpr std::string_view RANGES             = "ranges";         // layer ranges configurations
 constexpr std::string_view CUT_OBJECT_ID      = "cutId";          // more in CutSerialization
+constexpr std::string_view LOCKED             = "locked";         // false is default and it is not written into 3mf
 
 const NamesType OBJECT_NAMES{{ID, OBJECT_UUID, VOLUMES, INSTANCES, RANGES, CUT_OBJECT_ID, OBJECT_SETTINGS, OBJECT_SETTINGS_SLA,
-                              LAYER_HEIGHT_PROFILE}};
+                              LAYER_HEIGHT_PROFILE, LOCKED}};
 
 json object_to_json(const ModelObject &object, const StoredStructure &stored_structure) {
     const ObjectToObjectid &o2id = stored_structure.objects;
@@ -1489,6 +1490,8 @@ json object_to_json(const ModelObject &object, const StoredStructure &stored_str
         add(object_json, RANGES, RangesSerialization::ranges_to_json(object.layer_config_ranges));
     if (object.is_cut())
         add(object_json, CUT_OBJECT_ID, CutSerialization::cut_to_json(object.cut_id));
+    if (object.locked)
+        object_json[LOCKED] = true;
     add(object_json, OBJECT_SETTINGS, object.object_settings);
     add(object_json, OBJECT_SETTINGS_SLA, object.object_settings_sla);
     if (const Domain::ZHeightPairs &layer_height_profile = object.layer_height_profile.get();
@@ -1558,6 +1561,9 @@ void load_objects(
         assert(!mos.empty());
         if (mos.empty())
             continue;        
+
+        for (ModelObject* mo_ptr : mos)
+            mo_ptr->locked = object_json.contains(LOCKED) && object_json[LOCKED] == true;
 
         for (ModelObject* mo_ptr : mos) {
             if (! object_json.contains(OBJECT_SETTINGS) || ! object_json[OBJECT_SETTINGS].is_object())
@@ -1660,6 +1666,8 @@ tl::expected<ResultLoadJson, Read3mfIssue> load_json(ZipArchive &archive, const 
 namespace ProjectFileSerialization {
 using namespace Slic3r::Biz::Format::ProjectFileConstants;
 
+constexpr std::string_view BED_LOCKED = "locked"; // false is default and it is not written into 3mf
+
 NamesType PROJECT_NAMES{{PROJECT_METADATA, CONFIGURATION, PRESET_METADATA, OBJECTS}};
 
 void write(
@@ -1691,6 +1699,12 @@ void write(
             beds_json.emplace_back();
             beds_json.back()["position_x"] = offset.x();
             beds_json.back()["position_y"] = offset.y();
+            if (bed_instance->locked) {
+                beds_json.back()[BED_LOCKED] = true;
+            }
+            if (!bed_instance->custom_name().empty()) {
+                beds_json.back()["name"] = bed_instance->custom_name();
+            }
 
             if (has_wipe_tower) {
                 beds_json.back()["wipe_tower"]["x"] = bed_instance->wipe_tower.position.x();
@@ -1822,6 +1836,17 @@ void load(
                 from_json(bed, "position_x", x, collected_issues);
                 from_json(bed, "position_y", y, collected_issues);
                 config_containers_data.back().bed_offsets.emplace_back(x, y);
+                if (bed.contains(BED_LOCKED) && bed.at(BED_LOCKED) == true) {
+                    config_containers_data.back().locked_beds.insert(bed_idx);
+                }
+
+                if (bed.contains("name")) {
+                    std::string name;
+                    from_json(bed, "name", name, collected_issues);
+                    if (!name.empty()) {
+                        config_containers_data.back().bed_names[bed_idx] = std::move(name);
+                    }
+                }
 
                 if (bed.contains("wipe_tower")) {
                     const nlohmann::ordered_json& wipe_tower = bed.at("wipe_tower");

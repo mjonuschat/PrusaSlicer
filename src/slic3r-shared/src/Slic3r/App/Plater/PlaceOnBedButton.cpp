@@ -2,6 +2,7 @@
 
 #include "Slic3r/Biz/I18N.hpp"
 #include "Slic3r/Biz/Scene/Selection.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 namespace Slic3r::App::Plater {
 using Biz::_u8L;
@@ -58,7 +59,7 @@ void PlaceOnBedButton::reload()
     const bool is_floating = selection_bounding_box->is_floating();
 
     set_visible(is_floating);
-    set_enabled(is_floating);
+    set_enabled(is_floating && !Biz::Scene::is_selection_shape_locked(m_scene_interactor));
 }
 
 } // namespace Slic3r::App::Plater

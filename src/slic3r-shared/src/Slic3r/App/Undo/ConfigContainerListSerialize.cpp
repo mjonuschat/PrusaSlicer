@@ -42,6 +42,8 @@ void save(Archive& archive, const Slic3r::Domain::BedInstance& bed_instance)
         bed_instance.transformation,
         bed_instance.print_volume_enabled,
         bed_instance.wipe_tower,
+        bed_instance.locked,
+        bed_instance.custom_name(),
         // bed_instance.custom_gcode TODO
         bed_instance.index()
     );
@@ -54,9 +56,14 @@ void load(Archive& archive, Slic3r::Domain::BedInstance& bed_instance)
     archive(
         bed_instance.transformation,
         bed_instance.print_volume_enabled,
-        bed_instance.wipe_tower
+        bed_instance.wipe_tower,
+        bed_instance.locked
         // bed_instance.custom_gcode TODO
     );
+
+    std::string custom_name;
+    archive(custom_name);
+    bed_instance.set_custom_name(std::move(custom_name));
 
     std::size_t index{};
     archive(index);

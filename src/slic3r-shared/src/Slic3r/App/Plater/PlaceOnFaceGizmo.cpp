@@ -6,6 +6,7 @@
 
 #include "Slic3r/Domain/ModelVolume.hpp"
 #include "Slic3r/Domain/Types.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 #include <Slic3r/App/Render/GeometryBuilder.hpp>
 
@@ -114,7 +115,8 @@ bool PlaceOnFaceGizmo::enabled() const
 {
     const Biz::Scene::ObjectSelection& selection =
         m_project_interactor.scene_interactor().object_selection();
-    return selection.state() == Biz::Scene::SelectionState::WholeInstance;
+    return selection.state() == Biz::Scene::SelectionState::WholeInstance
+        && !Biz::Scene::is_selection_shape_locked(m_project_interactor.scene_interactor());
 }
 
 void PlaceOnFaceGizmo::build_plane_node(Scene::NodeBuilder& bldr, indexed_triangle_set&& mesh_its, size_t plane_id)

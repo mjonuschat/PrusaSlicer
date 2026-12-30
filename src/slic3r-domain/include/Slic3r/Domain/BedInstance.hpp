@@ -46,6 +46,9 @@ struct BedInstance : public ObjectBase
     const std::string& label() const;
     const std::string& name() const;
 
+    const std::string& custom_name() const;
+    void set_custom_name(std::string name);
+
     std::reference_wrapper<const Bed> bed;
     Transformation transformation;
     ModelInstanceList model_instances;
@@ -54,6 +57,9 @@ struct BedInstance : public ObjectBase
     ModelWipeTower wipe_tower{};
     std::optional<CustomGCode::Info> custom_gcode;
 
+    /** Whether the user wants the objects to keep their place and no other object to be added. */
+    bool locked{false};
+
     /** Indicates whether the wipe tower is partially or fully outside the bed. */
     bool wipe_tower_is_outside{false};
 
@@ -61,6 +67,7 @@ private:
     size_t m_index{0};
     std::string m_label;
     std::string m_name;
+    std::string m_custom_name;
 };
 
 } // namespace Slic3r::Domain
