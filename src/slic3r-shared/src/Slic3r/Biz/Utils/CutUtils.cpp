@@ -36,6 +36,9 @@ using namespace Domain;
 namespace tm = Algorithms::TriangleMesh;
 namespace mv = Algorithms::ModelVolume;
 
+// A connector hole reaches this far out of the cut face. A hole that ends on the face can leave a thin skin over it.
+constexpr double CONNECTOR_HOLE_OVERLAP = 0.05;
+
 static void apply_tolerance(Domain::ModelVolume* vol)
 {
     Domain::ModelVolume::CutInfo& cut_info = vol->cut_info;
@@ -52,20 +55,19 @@ static void apply_tolerance(Domain::ModelVolume* vol)
     sf[X] += cut_info.radius_tolerance;
     sf[Y] += cut_info.radius_tolerance;
 
-    // make a "hole" dipper
-    sf[Z] += cut_info.height_tolerance * (is_dowel ? 2. : 1.);
+    // Make the hole deeper at its far end. A dowel has a far end on both sides of the cut,
+    // a plug or snap reaches out of the cut face at its near end.
+    const double near_end_growth = is_dowel ? cut_info.height_tolerance : CONNECTOR_HOLE_OVERLAP;
+    sf[Z] += cut_info.height_tolerance + near_end_growth;
 
     vol->set_scaling_factor(sf);
 
-    // correct offset in respect to the new depth
+    // The mesh grows from its near end, so move that end outwards.
     Vec3d rot_norm = rotation_transform(vol->get_rotation()) * Vec3d::UnitZ();
     if (rot_norm.norm() != 0.0)
         rot_norm.normalize();
 
-    double z_offset = is_dowel ? -cut_info.height_tolerance : // center the dowel
-                                 -0.05; // add small Z offset to better preview
-
-    vol->set_offset(vol->get_offset() + rot_norm * z_offset);
+    vol->set_offset(vol->get_offset() - rot_norm * near_end_growth);
 }
 
 /**
@@ -104,11 +106,13 @@ static void add_cut_volume(
     remap_facets_annotations(*src_volume, source_mesh, cut_part.source_facets, *vol);
 }
 
+// Cuts the volume at cut_z above the cut plane. The parts stay in the coordinate system of the plane.
 static VolumeCut process_volume_cut(
     ModelVolume* volume,
     const Transform3d& instance_matrix,
     const Transform3d& cut_matrix,
-    ModelObjectCutAttributes attributes
+    ModelObjectCutAttributes attributes,
+    double cut_z = 0.
 )
 {
     const auto volume_matrix = volume->get_matrix();
@@ -133,7 +137,7 @@ static VolumeCut process_volume_cut(
         mesh.flip_triangles();
     }
 
-    IndexedTriangleSetCut cut_parts = cut_mesh(mesh.its, 0.f);
+    IndexedTriangleSetCut cut_parts = cut_mesh(mesh.its, static_cast<float>(cut_z));
     if (facets_flipped) {
         // The flipped facets have the opposite vertex order than their source facets, so they are repainted instead of taking over the split trees.
         for (IndexedTriangleSetWithSourceFacets* cut_part : {&cut_parts.upper, &cut_parts.lower}) {
@@ -220,16 +224,13 @@ static void process_connector_cut(Domain::ModelVolume* volume, const Transform3d
         // Cut the dowel
         apply_tolerance(volume);
 
-        // Perform cut
-        VolumeCut cut = process_volume_cut(volume, Transform3d::Identity(), cut_matrix, attributes);
-
-        // add small Z offset to better preview
-        cut.upper.mesh.translate((-0.05 * Vec3d::UnitZ()).cast<float>());
-        cut.lower.mesh.translate((0.05 * Vec3d::UnitZ()).cast<float>());
+        // Cut each hole past the plane, so that it reaches out of its cut face at full depth.
+        VolumeCut upper_cut = process_volume_cut(volume, Transform3d::Identity(), cut_matrix, attributes, -CONNECTOR_HOLE_OVERLAP);
+        VolumeCut lower_cut = process_volume_cut(volume, Transform3d::Identity(), cut_matrix, attributes, CONNECTOR_HOLE_OVERLAP);
 
         // Add cut parts to the related objects
-        add_cut_volume(cut.upper, cut.source_mesh, upper, volume, cut_matrix, "_A", volume->type());
-        add_cut_volume(cut.lower, cut.source_mesh, lower, volume, cut_matrix, "_B", volume->type());
+        add_cut_volume(upper_cut.upper, upper_cut.source_mesh, upper, volume, cut_matrix, "_A", volume->type());
+        add_cut_volume(lower_cut.lower, lower_cut.source_mesh, lower, volume, cut_matrix, "_B", volume->type());
     }
 }
 
