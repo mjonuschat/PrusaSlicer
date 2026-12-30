@@ -1115,6 +1115,7 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
                    "this setting to get nice surface finish and correct single wall widths. "
                    "Usual values are between 0.9 and 1.1. If you think you need to change this more, "
                    "check filament diameter and your firmware E steps.");
+    def->min = 0.01;
     def->max = 2;
     def->init_fn = init_with(1.);
 
