@@ -32,6 +32,7 @@ show_export_modal_dialog(
 void
 show_upload_modal_dialog(
     const Biz::ProjectInteractor& project_interactor,
+    const std::string& print_host_uuid,
     const std::vector<Biz::PrintHost::PrintHostAfterUploadAction>& post_actions,
     const std::function<void(const std::string&, Biz::PrintHost::PrintHostAfterUploadAction)>& callback
 );

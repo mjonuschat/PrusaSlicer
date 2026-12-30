@@ -266,6 +266,7 @@ void show_export_modal_dialog(
 
 void show_upload_modal_dialog(
     const Biz::ProjectInteractor& project_interactor,
+    const std::string& print_host_uuid,
     const std::vector<Biz::PrintHost::PrintHostAfterUploadAction>& post_actions,
     const std::function<void(const std::string&, Biz::PrintHost::PrintHostAfterUploadAction)>& callback
 )
@@ -278,12 +279,15 @@ void show_upload_modal_dialog(
         bgcode_allowed = item->get<bool>();
     }
 
-    std::string filename = name_data.filename;
+    const std::string filename = AppServices::instance()
+                                     .app_config_interactor()
+                                     .app_settings_advanced()
+                                     .proposed_upload_path(print_host_uuid, name_data.filename);
 
     Biz::Platform::PlatformServices::instance().main_thread_dispatcher().dispatch_on_main_thread(
-        [pi_raw = &project_interactor, filename, post_actions, callback, bgcode_allowed]()
+        [pi_raw = &project_interactor, print_host_uuid, filename, post_actions, callback, bgcode_allowed]()
         {
-            auto wrapped_callback = [post_actions, callback, bgcode_allowed, pi_raw](
+            auto wrapped_callback = [print_host_uuid, post_actions, callback, bgcode_allowed, pi_raw](
                 const std::string& input_filename,
                 Biz::PrintHost::PrintHostAfterUploadAction action
             ) {
@@ -295,11 +299,13 @@ void show_upload_modal_dialog(
                 validate_bgcode_extension(
                     boost::filesystem::path(input_filename),
                     bgcode_allowed,
-                    [callback, action](const boost::filesystem::path& safe_path) {
+                    [print_host_uuid, callback, action](const boost::filesystem::path& safe_path) {
+                        AppServices::instance().app_config_interactor().app_settings_advanced()
+                            .remember_upload_path(print_host_uuid, safe_path.generic_string());
                         callback(safe_path.string(), action);
                     },
-                    [pi_raw, post_actions, callback]() {
-                        show_upload_modal_dialog(*pi_raw, post_actions, callback);
+                    [pi_raw, print_host_uuid, post_actions, callback]() {
+                        show_upload_modal_dialog(*pi_raw, print_host_uuid, post_actions, callback);
                     }
                 );
             };
