@@ -44,6 +44,10 @@ lost during the rebase and squash based workflow.
   position in their geometry instead of in the instance.
 - Solid Infill: fixes internal solid infill being ordered after sparse infill on the
   same layer. The fill order now matches PrusaSlicer.
+- Projects from BOSS 2.9: fixes all BOSS settings being reset to their defaults when a
+  2.9 project is opened, including those on single objects, parts and height ranges.
+  BOSS infill patterns are kept too. A project already saved in 3.x has lost these
+  values, so open the original 2.9 file again.
 
 ### Ported
 
