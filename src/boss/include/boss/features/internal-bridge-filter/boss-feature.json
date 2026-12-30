@@ -1,0 +1,21 @@
+{
+  "name": "internal-bridge-filter",
+  "id": 10304,
+  "key": "internal-bridge-filter",
+  "trait": "Slic3r::Boss::InternalBridgeFilterFeature",
+  "header": "boss/features/internal-bridge-filter/InternalBridgeFilterFeature.hpp",
+  "label": "Internal bridge filter",
+  "components": {
+    "slic3r-domain": {
+      "capabilities": ["fdm_config"],
+      "sources": ["slic3r-domain/src/Slic3r/Domain/boss/InternalBridgeFilterConfig.cpp"]
+    },
+    "libslic3r": {
+      "capabilities": ["bridge_surface"],
+      "sources": ["libslic3r/src/libslic3r/boss/bridge/internal_filter/InternalBridgeFilter.cpp"]
+    }
+  },
+  "config_options": [
+    { "key": "dont_filter_internal_bridges", "invalidates": ["posPrepareInfill"] }
+  ]
+}
