@@ -58,6 +58,7 @@ Notes:
 | Fuzzy skin structured noise | `fd0b2547f2` | Nick Johnson, 2025-01-27 | #7678 |
 | Z-hop surface filtering (`retract_lift_enforce`) | `2a478ab4f9` (BambuStudio feature, via BS1.7.4 merge) | SoftFever, 2023-08-26 | — |
 | First layer fan speed (`initial_layer_fan_speed`, BOSS key `first_layer_fan_speed`) | `3c8c667dbd` | Ioannis Giannakas, 2026-06-30 | #14270 |
+| Fuzzy skin off unsupported walls (fix, in `feature-structured-fuzzy-skin`) | `0ddc730854` (v2.5.0) | Rodrigo Faselli, 2026-09-26 | #13891. Reimplemented: BOSS splits each fuzzy piece with its own line segmentation. DEVIATION: a supported piece shorter than three point distances stays straight |
 | Cut connector hole depth (fix, `bugfix-cut-connector-depth`, `ac7246173f47`) | `a0e51b4044` (v2.5.0) | Hanif Koh, 2026-10-26 | #16893. DEVIATION: each dowel hole keeps the full depth tolerance, Orca splits it between both holes (#16020). BOSS connector meshes start at the cut plane instead of being centered, so the offset math differs |
 
 Notes:
