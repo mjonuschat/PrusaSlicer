@@ -167,6 +167,8 @@ PaintOnFuzzySkinDialog::PaintOnFuzzySkinDialog() : GizmoWindow()
         {{"SHIFT"}, GizmoHelpFactory::HelpIcon{Render::Icon::MouseLeft}},
         _u8L("Remove")
     );
+    m_help_factory
+        .add_item({{"CTRL"}, GizmoHelpFactory::HelpIcon{Render::Icon::MouseLeft}}, _u8L("Draw line"));
 }
 
 void PaintOnFuzzySkinDialog::set_brush_radius(const double brush_radius)

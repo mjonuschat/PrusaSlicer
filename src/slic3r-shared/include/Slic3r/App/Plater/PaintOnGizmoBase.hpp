@@ -1,6 +1,11 @@
+///|/ Copyright (c) preFlight 2024 - 2026 oozeBot R&D @oozebot
+///|/
+///|/ PrusaSlicer is released under the terms of the AGPLv3 or higher
+///|/
 #pragma once
 
 #include "Slic3r/App/Plater/MMPaintingUtils.hpp"
+#include "Slic3r/App/Plater/PaintLine.hpp"
 #include "Slic3r/App/Plater/PaintOnGizmoHelper.hpp"
 #include "Slic3r/App/Scene/Clipper.hpp"
 #include "Slic3r/App/Scene/ClipperPresenter.hpp"
@@ -89,6 +94,7 @@ public:
     virtual float get_cursor_edge_limit() const;
 
     bool disable_object_selection() const override;
+    bool cancel_pending_action() override;
 
     void on_activated() override;
     void on_deactivated() override;
@@ -267,6 +273,24 @@ private:
     Button m_button_down             = Button::None;
     bool m_mouse_dragging            = false;
 
+    /// The first point of a line, set by Ctrl+click. The next click paints the line.
+    struct LineStart
+    {
+        Domain::Vec3d world_position;
+        Button button;
+    };
+
+    struct LineEnd
+    {
+        Domain::Vec3d world_position;
+        bool snapped_to_vertical;
+    };
+
+    std::optional<LineStart> m_line_start;
+    PaintLinePreview m_line_preview;
+    /// Whether the button of a click that set or ended a line is still down.
+    bool m_line_click_held = false;
+
     // It stores the value of the previous mesh_id to which the seed fill was applied.
     // It is used to detect when the mouse has moved from one volume to another one.
     int m_seed_fill_last_mesh_id = -1;
@@ -325,6 +349,26 @@ private:
     void rebuild_paintable_geometry();
 
     void finish_painting_stroke();
+
+    bool paints_lines() const;
+    std::optional<LineEnd> line_end() const;
+
+    /**
+     * @brief Handles a button press that sets or ends a line.
+     * @return False when the press does not belong to a line.
+     */
+    bool process_line_click(const PaintOnGizmoEvent& click, const Scene::GizmoEventContext& ctx);
+
+    /**
+     * @brief Paints from the start of the line to @p end like a mouse drag over the screen.
+     */
+    void paint_line(
+        const LineStart& start,
+        const Domain::Vec3d& end,
+        bool shift_down,
+        const Scene::GizmoEventContext& ctx
+    );
+    void update_line_preview();
     void reset_painting_stroke_state();
 };
 

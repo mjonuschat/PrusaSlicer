@@ -119,6 +119,12 @@ public:
     /**@}*/
 
     /**
+     * @brief Cancels an action that waits for more input.
+     * @return False when there is no such action.
+     */
+    virtual bool cancel_pending_action() { return false; }
+
+    /**
      * @brief Indicates whether the gizmo handles object selection.
      * This function will be overridden only in QuickSelectGizmo to return true.
      * @{
