@@ -50,6 +50,8 @@ lost during the rebase and squash based workflow.
   values, so open the original 2.9 file again.
 - Cut Connectors: fixes the holes for plugs, snaps and dowels being 0.05 mm too shallow.
   With a very small depth tolerance, a gap stayed between the parts.
+- Extrusion Multiplier: the filament setting accepted 0, which gave G-code that extrudes
+  nothing. The minimum is now 0.01.
 
 ### Ported
 
