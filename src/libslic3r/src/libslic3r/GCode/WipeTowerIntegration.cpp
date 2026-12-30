@@ -64,12 +64,14 @@ std::string WipeTowerIntegration::append_tcr(
 
     const bool needs_toolchange = gcodegen.writer().need_toolchange(new_extruder_id);
     const bool will_go_down = ! is_approx(z, current_z);
-    const bool is_ramming = (config.get<bool>("single_extruder_multi_material"))
-                         || (! config.get<bool>("single_extruder_multi_material") && config.get<std::vector<bool>>("filament_multitool_ramming").at(tcr.initial_tool));
+    const bool is_ramming = ! config.get<bool>("wipe_tower_disable_filament_ramming")
+                         && (config.get<bool>("single_extruder_multi_material")
+                         || config.get<std::vector<bool>>("filament_multitool_ramming").at(tcr.initial_tool));
     const bool should_travel_to_tower = ! tcr.priming
                                      && (tcr.force_travel        // wipe tower says so
                                          || ! needs_toolchange   // this is just finishing the tower with no toolchange
                                          || is_ramming
+                                         || config.get<bool>("single_extruder_multi_material")
                                          || will_go_down);       // don't dig into the print
     if (should_travel_to_tower) {
         const Point xy_point = wipe_tower_point_to_object_point(gcodegen, start_pos);
