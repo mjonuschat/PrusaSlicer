@@ -468,6 +468,12 @@ CallToolResult SceneToolGroup::transform_objects(const nlohmann::json& arguments
         return CallToolResult::error(objects.error());
     }
 
+    for (const Domain::ModelObject* object : *objects) {
+        if (object->locked) {
+            return CallToolResult::error("The object " + object->name + " is locked. Unlock it first.");
+        }
+    }
+
     Domain::BoundingBox3d bounding_box;
     for (const Domain::ModelObject* object : *objects) {
         for (const Domain::ModelInstance* instance : object->instances) {

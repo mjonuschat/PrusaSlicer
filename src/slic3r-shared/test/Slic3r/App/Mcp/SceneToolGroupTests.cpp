@@ -102,6 +102,15 @@ TEST_CASE_METHOD(SceneToolGroupFixture, "MCP transform_objects moves and scales 
         }
     }
 
+    SECTION("a locked object is refused")
+    {
+        project_interactor.scene_interactor().set_object_locked({object_id}, true);
+        CHECK(call_tool(
+                  "transform_objects",
+                  {{"object_ids", {object_id}}, {"translate", {5.0, 0.0, 0.0}}}
+        ).is_error);
+    }
+
     SECTION("a call without any change is refused")
     {
         CHECK(call_tool("transform_objects", {{"object_ids", {object_id}}}).is_error);

@@ -636,6 +636,27 @@ TEST_CASE("3MF round trip keeps the volume mirror flags and matrix", "[3mf]")
     CHECK(loaded_volume->get_matrix().matrix().isApprox(mirrored.matrix()));
 }
 
+TEST_CASE("3MF round trip keeps the lock of an object", "[3mf]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(2, 2);
+    project.model().objects.front()->locked = true;
+
+    const fs::path temp_dir =
+        fs::temp_directory_path() / fs::unique_path("slic3r-3mf-test-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+    const fs::path file_path = temp_dir / "lock_round_trip.3mf";
+    store_3mf(file_path.string(), project);
+
+    const Loaded3MF loaded = load_3mf(file_path.string());
+    boost::system::error_code cleanup_error;
+    fs::remove_all(temp_dir, cleanup_error);
+
+    REQUIRE(loaded.model.objects.size() == 2);
+    CHECK(loaded.model.objects[0]->locked);
+    CHECK_FALSE(loaded.model.objects[1]->locked);
+}
+
 TEST_CASE("3MF store into a missing directory throws Store3mfException with the OS reason", "[3mf]")
 {
     Project project;

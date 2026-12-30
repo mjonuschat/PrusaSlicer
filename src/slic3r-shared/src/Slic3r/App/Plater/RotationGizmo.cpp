@@ -17,6 +17,7 @@
 #include "Slic3r/App/Plater/PlaterGizmosHelper.hpp"
 
 #include "Slic3r/Math.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 #include <numbers>
 
@@ -556,7 +557,8 @@ void RotationGizmo::on_deactivated()
 
 bool RotationGizmo::enabled() const
 {
-    return !m_scene_interactor.object_selection().empty();
+    return !m_scene_interactor.object_selection().empty()
+        && !Biz::Scene::is_selection_locked(m_scene_interactor);
 }
 
 void RotationGizmo::on_scene_selection_bounding_box_changed(

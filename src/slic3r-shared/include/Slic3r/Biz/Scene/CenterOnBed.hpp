@@ -15,7 +15,8 @@ class SceneInteractor;
  * the last selected bed.
  *
  * @return The move in the XY plane, in world coordinates. No value when whole instances are not
- * selected, when a wipe tower is selected, or when the instances are centered already.
+ * selected, when a wipe tower or a locked object is selected, or when the instances are centered
+ * already.
  */
 std::optional<Domain::Vec2d> center_on_bed_offset(const SceneInteractor& scene_interactor);
 

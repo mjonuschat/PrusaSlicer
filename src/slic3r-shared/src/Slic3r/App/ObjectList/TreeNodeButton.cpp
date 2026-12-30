@@ -211,6 +211,34 @@ ActionButton* add_printable_button(
     return button;
 }
 
+ActionButton* add_lock_button(
+    Item* parent,
+    std::function<void(bool)> on_toggled,
+    std::function<void()> on_update_visibility
+)
+{
+    auto refresh = [](ActionButton* button, bool is_locked)
+    {
+        button->set_icon(is_locked ? Render::Icon::Lock : Render::Icon::Unlock);
+        button->set_tooltip(is_locked ? Biz::_u8L("Unlock") : Biz::_u8L("Lock"));
+    };
+
+    ActionButton* button = parent->emplace_back<ActionButton>(Render::Icon::Unlock);
+    refresh(button, false);
+    button->set_checkable(true);
+    button->set_visible(false);
+
+    button->callbacks().action = [button, on_toggled]() { on_toggled(button->checked()); };
+    button->callbacks().checked_changed = [button, refresh, on_update_visibility](bool is_locked)
+    {
+        refresh(button, is_locked);
+        on_update_visibility();
+    };
+    button->callbacks().hovered_changed = [on_update_visibility](bool) { on_update_visibility(); };
+
+    return button;
+}
+
 Icon* add_icon(Item* parent, Render::Icon render_icon, Yoga::Unit size)
 {
     Icon* icon = parent->emplace_back<Icon>(render_icon);

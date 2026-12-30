@@ -123,6 +123,7 @@ struct CommandName
     static constexpr const char* SetNumberOfInstances   = "set-number-of-instances";
     static constexpr const char* FixWithRepairAlgorithm = "fix-with-repair-algorithm";
     static constexpr const char* SetAsPrintable         = "set-as-printable";
+    static constexpr const char* LockObjects            = "lock-objects";
     static constexpr const char* SplitToVolumes         = "split-to-volumes";
     static constexpr const char* MirrorX                = "mirror-x";
     static constexpr const char* MirrorY                = "mirror-y";

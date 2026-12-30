@@ -15,6 +15,7 @@
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
 #include "Slic3r/Biz/I18N.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 #include "libslic3r/ExtruderCandidates.hpp"
 
@@ -49,6 +50,17 @@ ObjectButton::ObjectButton(CollapsibleArea* collapsible_item, bool is_printable)
     button_wrap->set_min_height(20_fpx);
     button_wrap->set_flex_shrink(0);
 
+    m_lock_button = add_lock_button(
+        button_wrap,
+        [this](bool locked)
+        {
+            if (m_on_lock_toggled) {
+                m_on_lock_toggled(locked);
+            }
+        },
+        [this]() { update_buttons_visibility(); }
+    );
+
     m_printable_button = add_printable_button(
         button_wrap,
         PrintableItem::Object,
@@ -59,7 +71,7 @@ ObjectButton::ObjectButton(CollapsibleArea* collapsible_item, bool is_printable)
                 m_on_printable_toggled(printable);
             }
         },
-        [this]() { update_printable_visibility(); }
+        [this]() { update_buttons_visibility(); }
     );
 
     Item* extruder_icon_wrapper = emplace_back<Item>();
@@ -81,6 +93,11 @@ void ObjectButton::set_printable(bool printable)
     m_printable_button->set_checked(printable);
 }
 
+void ObjectButton::set_locked(bool locked)
+{
+    m_lock_button->set_checked(locked);
+}
+
 void ObjectButton::set_has_remaining_mesh_errors(bool has_remaining_mesh_errors)
 {
     m_icon->set_tint(mesh_errors_tint(*m_theme, has_remaining_mesh_errors));
@@ -97,6 +114,11 @@ void ObjectButton::set_callbacks(
 
     m_on_printable_toggled = [&scene_interactor, get_row, this](bool printable)
     { scene_interactor.set_printable(Domain::ElementRef{get_row().object_id}, printable); };
+    m_on_lock_toggled = [&project_interactor, &scene_interactor, get_row](bool locked)
+    {
+        scene_interactor.set_object_locked(Domain::ElementRef{get_row().object_id}, locked);
+        project_interactor.undo_provider().take_snapshot(Biz::Scene::lock_snapshot_type(locked));
+    };
 
     m_name_editing->callbacks().text_edited = [this, &scene_interactor, get_row]()
     {
@@ -123,7 +145,7 @@ void ObjectButton::set_callbacks(
         );
     };
 
-    m_name_editing->callbacks().hovered_changed = [this](bool) { update_printable_visibility(); };
+    m_name_editing->callbacks().hovered_changed = [this](bool) { update_buttons_visibility(); };
 }
 
 void ObjectButton::set_selection_state(Biz::ObjectList::ObjectSelectionState state)
@@ -177,17 +199,15 @@ void ObjectButton::refresh_extruder(std::optional<size_t> config_container_id)
 void ObjectButton::hovered_updated_internal()
 {
     TreeNodeButton::hovered_updated_internal();
-    update_printable_visibility();
+    update_buttons_visibility();
 }
 
-void ObjectButton::update_printable_visibility()
+void ObjectButton::update_buttons_visibility()
 {
-    m_printable_button->set_visible(
-        !m_printable_button->checked()
-        || m_printable_button->hovered()
-        || m_name_editing->hovered()
-        || hovered()
-    );
+    const bool any_hovered = hovered() || m_name_editing->hovered() || m_lock_button->hovered()
+        || m_printable_button->hovered();
+    m_lock_button->set_visible(m_lock_button->checked() || any_hovered);
+    m_printable_button->set_visible(!m_printable_button->checked() || any_hovered);
 }
 
 void ObjectButton::start_renaming()
@@ -284,6 +304,7 @@ ObjectItem::ObjectItem(
 
     m_object_button->set_selection_state(state.selection_state);
     m_object_button->set_has_remaining_mesh_errors(state.has_remaining_mesh_errors);
+    m_object_button->set_locked(state.locked);
     m_connectors_button->set_selected(state.connectors_selected);
 }
 
@@ -307,6 +328,7 @@ void ObjectItem::on_data_update()
 {
     m_object_button->set_name(state()->name);
     m_object_button->set_printable(state()->printable);
+    m_object_button->set_locked(state()->locked);
     m_object_button->set_selection_state(state()->selection_state);
     m_object_button->set_has_remaining_mesh_errors(state()->has_remaining_mesh_errors);
 

@@ -405,7 +405,8 @@ void ObjectObservableList::update_data()
                     connectors_selected,
                     m_config_container_id,
                     m_bed_id,
-                    vit->second->has_remaining_mesh_errors()
+                    vit->second->has_remaining_mesh_errors(),
+                    object->locked
                 );
                 this->invoke_listeners<IListObserver<Object>>(
                     [this, new_obj](auto* l) { l->on_inserted(new_obj, m_items.size() - 1); }
@@ -417,6 +418,7 @@ void ObjectObservableList::update_data()
                 obj_it->has_connectors            = has_connectors;
                 obj_it->selection_state           = object_selection_state;
                 obj_it->has_remaining_mesh_errors = vit->second->has_remaining_mesh_errors();
+                obj_it->locked                    = object->locked;
 
                 this->invoke_listeners<IListObserver<Object>>(
                     [index_range](auto* l) { l->on_updated(index_range); }

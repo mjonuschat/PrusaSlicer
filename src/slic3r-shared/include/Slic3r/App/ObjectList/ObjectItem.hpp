@@ -42,6 +42,7 @@ public:
 
     void set_name(const std::string& name);
     void set_printable(bool printable);
+    void set_locked(bool locked);
     /**
      * @brief Tints the object icon by the error color if errors remain in the mesh of any of
      * its volumes.
@@ -71,15 +72,17 @@ public:
 
 private:
     void hovered_updated_internal() override;
-    void update_printable_visibility();
+    void update_buttons_visibility();
     void finish_renaming();
 
     Yoga::Icon* m_icon{nullptr};
     Yoga::Text* m_name{nullptr};
     Yoga::InputTextField* m_name_editing{nullptr};
+    ActionButton* m_lock_button{nullptr};
     ActionButton* m_printable_button{nullptr};
     ExtruderIcon* m_extruder_icon{nullptr};
     std::function<void(bool)> m_on_printable_toggled;
+    std::function<void(bool)> m_on_lock_toggled;
     ExtruderMarkerReactor m_extruder_marker_reactor;
     std::optional<size_t> m_config_container_id;
     Biz::ObjectList::ObjectSelectionState m_selection_state{

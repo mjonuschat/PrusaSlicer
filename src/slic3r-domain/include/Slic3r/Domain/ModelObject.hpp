@@ -67,6 +67,9 @@ public:
     CutConnectors           cut_connectors;
     CutId                   cut_id;
 
+    // The user does not want the object to be moved. Applies to all its instances.
+    bool                    locked{ false };
+
     // This vector accumulates the total translation applied to the object by the
     // center_around_origin() method. Callers might want to apply the same translation
     // to new volumes before adding them to this object in order to preserve alignment

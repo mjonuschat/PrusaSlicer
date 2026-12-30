@@ -4,6 +4,7 @@
 #include "Slic3r/App/Plater/PlaterSceneLayer.hpp"
 #include "Slic3r/App/Scene/GeometryDataFactory.hpp"
 #include "Slic3r/App/Plater/PlaterGizmosHelper.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 namespace Slic3r::App::Plater {
 
@@ -179,7 +180,8 @@ void ScaleGizmo::on_deactivated()
 bool ScaleGizmo::enabled() const
 {
     const Biz::Scene::ObjectSelection& selection{m_scene_interactor.object_selection()};
-    return !selection.empty() && !selection.contains_wipe_tower();
+    return !selection.empty() && !selection.contains_wipe_tower()
+        && !Biz::Scene::is_selection_locked(m_scene_interactor);
 }
 
 std::unique_ptr<GizmoWindow> ScaleGizmo::release_ui_window()

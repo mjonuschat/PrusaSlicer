@@ -1,4 +1,5 @@
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 #include "Slic3r/Biz/ObjectList/ObjectListInteractor.hpp"
 
@@ -986,6 +987,7 @@ ModelObjectPtrs SceneInteractor::clone_objects_from_project(
         std::unique_ptr<ModelObject> new_model_object =
             ModelObject::new_clone(*source_model_object, instance_ids);
         ASSERT(!new_model_object->instances.empty());
+        new_model_object->locked = false;
 
         Algorithms::ModelObject::sort_volumes(new_model_object.get());
         ModelObject* added_model_object =
@@ -1542,6 +1544,36 @@ void SceneInteractor::set_printable(const Domain::ElementRef& id, bool is_printa
         invoke_slicing_input_changed(bed_ref);
 }
 
+void SceneInteractor::set_object_locked(const Domain::ElementRef& id, bool is_locked)
+{
+    Domain::ModelObject* object =
+        m_workbench.project(m_selected_project_id).find_object_by_id(id.object_id);
+    ASSERT(object);
+    object->locked = is_locked;
+
+    Domain::ElementRefs updated;
+    updated.reserve(object->instances.size());
+    for (const Domain::ModelInstance* instance : object->instances) {
+        updated.emplace_back(id.object_id, instance->id().id);
+    }
+
+    // Nothing moved. The listeners show the lock and update what the selection can do.
+    invoke_listeners<ISceneChangedListener>(
+        [&](auto* l)
+        {
+            l->on_instance_transformed(
+                m_selected_project_id,
+                updated,
+                TransformState::Completed,
+                {}
+            );
+        }
+    );
+    invoke_listeners<ISceneSelectionChangedListener>(
+        [&](auto* l) { l->on_scene_selection_changed(m_selected_project_id, object_selection()); }
+    );
+}
+
 void SceneInteractor::set_selected_instances_printable(bool is_printable)
 {
     const Biz::Scene::ObjectSelection& selection = object_selection();
@@ -1744,7 +1776,7 @@ bool SceneInteractor::can_split_selection_to_objects() const
             Domain::ModelObject* object = project.find_object_by_id(el.object_id);
             ASSERT(object);
             const size_t volumes_cnt = object->volumes.size();
-            return object->is_cut() ?
+            return object->is_cut() || object->locked ?
                 false :
                 volumes_cnt == 1 ?
                 Biz::Algorithms::ModelVolume::is_splittable(*object->volumes[0]) :
@@ -1873,7 +1905,7 @@ bool SceneInteractor::can_merge_selection_into_object() const
             const Domain::ModelObject* object{
                 m_workbench.project(m_selected_project_id).find_object_by_id(el.object_id)
             };
-            if (!object || object->is_cut()) {
+            if (!object || object->is_cut() || object->locked) {
                 return false;
             }
         }
@@ -2873,6 +2905,12 @@ void SceneInteractor::set_element_transforms(const SceneInteractor::ElementTrans
 
     Project& project{m_workbench.project(m_selected_project_id)};
 
+    for (const auto& [element, _] : transforms) {
+        if (is_locked(project, element)) {
+            return;
+        }
+    }
+
     for (const auto& [element, transform] : transforms) {
         elements.push_back(element);
         if (element.has_volume()) {
@@ -2962,7 +3000,7 @@ static Transform3d reflection_in_instance_frame(
 void SceneInteractor::mirror_selection(const Domain::Axis axis)
 {
     const std::optional<SelectionExtents> extents{selection_bounding_box()};
-    if (!extents) {
+    if (!extents || is_selection_locked(*this)) {
         return;
     }
     const Vec3d center{extents->oriented_bounding_box().center};
@@ -3065,6 +3103,9 @@ void SceneInteractor::transform_selection(
     ZoneScoped;
 
     DEBUG_ASSERT(fabs(relative_transform.determinant()) > 1e-9);
+    if (is_selection_locked(*this)) {
+        return;
+    }
     auto& proj         = m_projects.find(m_selected_project_id)->second;
     bool instance_mode = proj.object_selection.mode == SelectionMode::Instance;
     auto selection     = proj.object_selection;

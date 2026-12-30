@@ -80,6 +80,8 @@ enum class UndoSnapshotType
     RepairObjectMesh,
     InvalidateCutInfo,
     SetAsPrintable,
+    Lock,
+    Unlock,
     ChangeVolumeType,
     PaintOnSupportsStroke,
     PaintOnSupportsAutomaticPainting,

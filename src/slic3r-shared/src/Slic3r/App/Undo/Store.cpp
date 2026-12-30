@@ -237,6 +237,10 @@ static std::string to_string(Biz::UndoSnapshotType type)
         return _u8L("Merge to object");
     case Type::InvalidateCutInfo:
         return _u8L("Invalidate cut info");
+    case Type::Lock:
+        return _u8L("Lock");
+    case Type::Unlock:
+        return _u8L("Unlock");
     case Type::SetAsPrintable:
         return _u8L("Change printable state");
     case Type::ChangeVolumeType:

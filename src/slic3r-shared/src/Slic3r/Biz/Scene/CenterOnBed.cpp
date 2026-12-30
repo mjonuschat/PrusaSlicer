@@ -3,6 +3,7 @@
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
 #include "Slic3r/Domain/Project.hpp"
 
@@ -37,7 +38,9 @@ Domain::BedRef find_target_bed(const SceneInteractor& scene_interactor, const In
 std::optional<Domain::Vec2d> center_on_bed_offset(const SceneInteractor& scene_interactor)
 {
     const ObjectSelection& selection = scene_interactor.object_selection();
-    if (selection.empty() || selection.mode != SelectionMode::Instance || selection.contains_wipe_tower()) {
+    if (selection.empty() || selection.mode != SelectionMode::Instance || selection.contains_wipe_tower()
+        || is_selection_locked(scene_interactor))
+    {
         return std::nullopt;
     }
 

@@ -4,6 +4,7 @@
 #include "Slic3r/Domain/ModelVolume.hpp"
 #include "Slic3r/App/Wildcards.hpp"
 
+#include <set>
 #include <boost/filesystem/path.hpp>
 #include <string>
 
@@ -111,6 +112,9 @@ private:
      */
     void mirror_selection(Domain::Axis axis);
     void center_selection();
+    std::set<std::size_t> selected_object_ids() const;
+    bool selected_objects_locked() const;
+    void toggle_selected_objects_lock();
 
     Platform::AbstractRenderModule& m_render_module;
     MenuManager& m_menu_manager;

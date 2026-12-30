@@ -1,5 +1,7 @@
 #include "Slic3r/App/MenuCommandRegistrar.hpp"
 
+#include <algorithm>
+
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/App/MenuManager.hpp"
 #include "Slic3r/App/UIItemCommand.hpp"
@@ -38,6 +40,7 @@
 
 #include "Slic3r/App/Plater/PlaterRenderModule.hpp"
 #include "Slic3r/App/Plater/TextGizmo.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 #include <optional>
 
@@ -432,6 +435,8 @@ void MenuCommandRegistrar::register_bed_menu_add_shape_commands()
 void MenuCommandRegistrar::register_object_menu_commands()
 {
     CommandBuilder builder(m_menu_manager, m_render_module);
+    const auto can_mirror = [this]()
+    { return !Biz::Scene::is_selection_locked(m_project_interactor.scene_interactor()); };
 
     builder.push_path_level(MenuItemName::ObjectContextMenu)
         .append_item(
@@ -607,17 +612,20 @@ void MenuCommandRegistrar::register_object_menu_commands()
         .append_item(
             MenuItemName::MirrorObjectX,
             CommandName::MirrorX,
-            [this]() { mirror_selection(Domain::Axis::X); }
+            [this]() { mirror_selection(Domain::Axis::X); },
+            UIItemCommandExtraOpts{.enabled = can_mirror}
         )
         .append_item(
             MenuItemName::MirrorObjectY,
             CommandName::MirrorY,
-            [this]() { mirror_selection(Domain::Axis::Y); }
+            [this]() { mirror_selection(Domain::Axis::Y); },
+            UIItemCommandExtraOpts{.enabled = can_mirror}
         )
         .append_item(
             MenuItemName::MirrorObjectZ,
             CommandName::MirrorZ,
-            [this]() { mirror_selection(Domain::Axis::Z); }
+            [this]() { mirror_selection(Domain::Axis::Z); },
+            UIItemCommandExtraOpts{.enabled = can_mirror}
         )
         .pop_path_level()
         .append_item(
@@ -687,6 +695,14 @@ void MenuCommandRegistrar::register_object_menu_commands()
             UIItemCommandExtraOpts{
                 .checked = [this]()
                 { return m_project_interactor.scene_interactor().selected_instances_printable(); },
+            }
+        )
+        .append_item(
+            MenuItemName::LockedObject,
+            CommandName::LockObjects,
+            [this]() { toggle_selected_objects_lock(); },
+            UIItemCommandExtraOpts{
+                .checked = [this]() { return selected_objects_locked(); },
             }
         );
 }
@@ -1172,7 +1188,8 @@ void MenuCommandRegistrar::register_multi_object_menu_commands()
         .pop_path_level()
         .append_item_from_command(MenuItemName::CenterMultiObjects, CommandName::Center)
         .append_separator()
-        .append_item_from_command(MenuItemName::PrintableMultiObjects, CommandName::SetAsPrintable);
+        .append_item_from_command(MenuItemName::PrintableMultiObjects, CommandName::SetAsPrintable)
+        .append_item_from_command(MenuItemName::LockedMultiObjects, CommandName::LockObjects);
 }
 
 void MenuCommandRegistrar::mirror_selection(const Domain::Axis axis)
@@ -1192,6 +1209,39 @@ void MenuCommandRegistrar::mirror_selection(const Domain::Axis axis)
         scene_interactor.transform_selection(relative_transform_world);
     }
     m_project_interactor.undo_provider().take_snapshot(Biz::UndoSnapshotType::Mirror);
+}
+
+std::set<std::size_t> MenuCommandRegistrar::selected_object_ids() const
+{
+    std::set<std::size_t> object_ids;
+    for (const Domain::ElementRef& element :
+         m_project_interactor.scene_interactor().object_selection().elements)
+    {
+        if (!element.is_wipe_tower()) {
+            object_ids.insert(element.object_id);
+        }
+    }
+    return object_ids;
+}
+
+bool MenuCommandRegistrar::selected_objects_locked() const
+{
+    const Domain::Project& project{m_project_interactor.selected_project()};
+    const std::set<std::size_t> object_ids{selected_object_ids()};
+    return !object_ids.empty()
+        && std::ranges::all_of(
+            object_ids,
+            [&project](std::size_t id) { return project.find_object_by_id(id)->locked; }
+        );
+}
+
+void MenuCommandRegistrar::toggle_selected_objects_lock()
+{
+    const bool lock{!selected_objects_locked()};
+    for (const std::size_t object_id : selected_object_ids()) {
+        m_project_interactor.scene_interactor().set_object_locked({object_id}, lock);
+    }
+    m_project_interactor.undo_provider().take_snapshot(Biz::Scene::lock_snapshot_type(lock));
 }
 
 void MenuCommandRegistrar::center_selection()

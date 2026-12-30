@@ -136,6 +136,17 @@ ActionButton* add_printable_button(
     std::function<void()> on_update_visibility
 );
 
+/**
+ * @brief Creates the lock toggle button of a row in the object list.
+ * @param on_toggled Called with the new state when the button is clicked.
+ * @param on_update_visibility Called whenever the button's own visibility should be re-evaluated.
+ */
+ActionButton* add_lock_button(
+    Yoga::Item* parent,
+    std::function<void(bool)> on_toggled,
+    std::function<void()> on_update_visibility
+);
+
 Yoga::Icon* add_icon(Yoga::Item* parent, Render::Icon render_icon, Yoga::Unit size = Yoga::Unit(20.f, Yoga::Unit::Type::FigmaPixel));
 
 /**

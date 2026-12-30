@@ -157,6 +157,7 @@ enum class MenuItemName
     InvalidateCutInfo,
     SetAsSeparateObject,
     PrintableObject,
+    LockedObject,
 
     MultiObjectsContextMenu,
     CopyMultiObjects,
@@ -170,6 +171,7 @@ enum class MenuItemName
     CenterMultiObjects,
     FixMultiObjectWithRepairAlgorithm,
     PrintableMultiObjects,
+    LockedMultiObjects,
 
     SvgOrTextContextMenu,
     EditSvgOrText,

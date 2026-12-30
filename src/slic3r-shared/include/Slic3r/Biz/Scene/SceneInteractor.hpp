@@ -422,6 +422,10 @@ public:
     );
 
     void set_printable(const Domain::ElementRef& id, bool is_printable);
+    /**
+     * @brief Locks or unlocks the object @p id refers to. See Lock.hpp for what a lock does.
+     */
+    void set_object_locked(const Domain::ElementRef& id, bool is_locked);
     void set_selected_instances_printable(bool is_printable);
     bool selected_instances_printable() const;
     void extract_selected_instances();

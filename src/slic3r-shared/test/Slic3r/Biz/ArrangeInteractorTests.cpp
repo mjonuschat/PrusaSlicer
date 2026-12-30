@@ -105,7 +105,8 @@ struct ArrangeInteractorFixture
     void run_arrange(
         const std::vector<Biz::BedToArrange>& beds,
         std::optional<std::size_t> config_container_to_add_beds,
-        const Domain::ConstModelInstanceList& extra)
+        const Domain::ConstModelInstanceList& extra,
+        const Biz::Arrange::Settings& settings = Biz::Arrange::Settings{})
     {
         using namespace std::chrono_literals;
 
@@ -115,7 +116,7 @@ struct ArrangeInteractorFixture
             beds,
             config_container_to_add_beds,
             extra,
-            Biz::Arrange::Settings{},
+            settings,
             [&finished]() { finished = true; });
 
         const auto wait_start{std::chrono::steady_clock::now()};
@@ -172,6 +173,58 @@ TEST_CASE_METHOD(
     CHECK(config_container->bed_instances().size() > beds_before);
     CHECK(project->unplaced_model_instances().empty());
     CHECK(arrange_listener.not_arranged.empty());
+}
+
+TEST_CASE_METHOD(
+    ArrangeInteractorFixture,
+    "Arrange puts an object inside of a fixed one unless the geometry is convex",
+    "[ArrangeInteractor]")
+{
+    // A square frame that leaves no room for the object between itself and the edge of the bed.
+    const Domain::Bed& bed{*project->bed_container().beds().front()};
+    const Domain::Vec2d bed_size{bed.contour_aabb_extent()};
+    const double side{std::min(bed_size.x(), bed_size.y()) * 0.95};
+    const double wall{side * 0.05};
+    Domain::TriangleMesh frame_mesh;
+    for (const auto& [size, position] :
+         {std::pair{Domain::Vec3f(side, wall, 5.f), Domain::Vec3f(0.f, 0.f, 0.f)},
+          std::pair{Domain::Vec3f(side, wall, 5.f), Domain::Vec3f(0.f, side - wall, 0.f)},
+          std::pair{Domain::Vec3f(wall, side, 5.f), Domain::Vec3f(0.f, 0.f, 0.f)},
+          std::pair{Domain::Vec3f(wall, side, 5.f), Domain::Vec3f(side - wall, 0.f, 0.f)}})
+    {
+        Domain::TriangleMesh box{
+            Biz::Algorithms::TriangleMesh::make_cube(size.x(), size.y(), size.z())};
+        box.translate(position);
+        frame_mesh.merge(box);
+    }
+    const Domain::ElementRef frame_ref{
+        scene_interactor.new_object_from_mesh(std::move(frame_mesh)).front()};
+    Domain::Transform3d to_center{Domain::Transform3d::Identity()};
+    to_center.translate(
+        Domain::Vec3d{bed.center().x() - side / 2., bed.center().y() - side / 2., 0.});
+    scene_interactor.transform_selection(to_center.matrix());
+    const Domain::ModelInstance* frame{
+        project->find_instance_by_id(frame_ref.object_id, frame_ref.instance_id)};
+
+    const Domain::SelectionId config_container_id{config_container->id().id};
+    const Domain::BedInstance& bed_instance{*config_container->bed_instances().front()};
+    Biz::BedToArrange bed_to_arrange{
+        {config_container_id, bed_instance.id().id}, bed_instance.index()};
+    bed_to_arrange.fixed.push_back(frame);
+
+    Biz::Arrange::Settings settings;
+    SECTION("balanced geometry")
+    {
+        settings.fixed_geometry = Biz::Arrange::GeometryHandling::Arbitrary;
+        run_arrange({bed_to_arrange}, config_container_id, {initial_instance}, settings);
+        CHECK(config_container->bed_instances().size() == 1);
+        CHECK(bed_instance.model_instances.size() == 2);
+    }
+    SECTION("fast geometry")
+    {
+        run_arrange({bed_to_arrange}, config_container_id, {initial_instance}, settings);
+        CHECK(config_container->bed_instances().size() == 2);
+    }
 }
 
 TEST_CASE_METHOD(
