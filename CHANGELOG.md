@@ -52,6 +52,8 @@ lost during the rebase and squash based workflow.
   With a very small depth tolerance, a gap stayed between the parts.
 - Extrusion Multiplier: the filament setting accepted 0, which gave G-code that extrudes
   nothing. The minimum is now 0.01.
+- Fuzzy Skin: fixes drooping walls on bridges and steep overhangs. These walls now stay
+  smooth where nothing is below them. G-code changes for fuzzy prints with such walls.
 
 ### Ported
 
