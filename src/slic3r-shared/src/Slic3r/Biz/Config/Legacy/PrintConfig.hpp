@@ -311,6 +311,8 @@ private:
     void init_sla_params();
     void init_sla_tilt_params();
     void init_sla_support_params(const std::string &method_prefix);
+    // Defines the settings of the BOSS features, so that projects saved by BOSS 2.9 keep them.
+    void init_boss_params();
 
     std::vector<std::string>    m_extruder_option_keys;
     std::vector<std::string>    m_extruder_retract_keys;

@@ -1874,6 +1874,9 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/MatDb/MatDbClientTests.cpp
         test/Slic3r/Biz/MatDb/MatDbInteractorTests.cpp
     )
+    if (BOSS_BUILD_FIXTURE_TESTS)
+        target_sources(slic3r-shared-tests PRIVATE test/Slic3r/Biz/Config/BossLegacyImportFixtureTests.cpp)
+    endif()
     target_include_directories(slic3r-shared-tests PRIVATE test src)
 
     target_link_libraries(slic3r-shared-tests PRIVATE slic3r-shared slic3r-test-utils slic3r-app-yoga-test-utils Catch2::Catch2)

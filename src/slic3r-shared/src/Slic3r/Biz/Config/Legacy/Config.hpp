@@ -2346,6 +2346,15 @@ public:
         enum_def->set_enum_map<EnumType>();
     }
 
+    // Closed enum known only at run time. The enum value of a name is its position in names.
+    // Both parameters are referenced, not copied.
+    void set_enum(const t_config_enum_names &names, const t_config_enum_values &keys_map) {
+        this->enum_def_new();
+        enum_def->set_values(names);
+        enum_def->m_enum_names    = &names;
+        enum_def->m_enum_keys_map = &keys_map;
+    }
+
     template<typename EnumType, typename Values, typename Labels>
     void set_enum(Values &&values, Labels &&labels) {
         this->set_enum_values(std::move(values), std::move(labels));

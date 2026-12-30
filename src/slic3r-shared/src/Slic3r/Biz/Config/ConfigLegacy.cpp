@@ -1,11 +1,13 @@
 #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
 #include "Slic3r/Domain/Config.hpp"
+#include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Domain/MacroOverrides.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Log.hpp"
 
 #include "Legacy/PrintConfig.hpp"
+#include "boss/generated/BossConfigOptionKeys.hpp"
 
 #include <boost/algorithm/string.hpp>
 
@@ -666,6 +668,17 @@ static void move_max_volumetric_speed_to_filaments(Slic3rLegacy::DynamicPrintCon
     }
 }
 
+// BOSS 2.9 let the filament override some extruder values that are plain filament settings now.
+static void apply_boss_filament_overrides(Slic3rLegacy::DynamicPrintConfig& cfg)
+{
+    for (const std::string& key : Boss::boss_config_option_keys()) {
+        const std::string override_key{"filament_" + key};
+        if (cfg.has(key) && cfg.has(override_key)) {
+            cfg.option(key)->apply_override(cfg.option(override_key));
+        }
+    }
+}
+
 static void convert_legacy_fdm_options(Slic3rLegacy::DynamicPrintConfig& cfg)
 {
     if (!cfg.has("printer_technology")
@@ -687,6 +700,8 @@ static void convert_legacy_fdm_options(Slic3rLegacy::DynamicPrintConfig& cfg)
 
     // Since PrusaSlicer 3.0.0, the print-level max_volumetric_speed is removed in favor of filament_max_volumetric_speed.
     move_max_volumetric_speed_to_filaments(cfg);
+
+    apply_boss_filament_overrides(cfg);
 }
 
 ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig& cfg)
@@ -699,6 +714,14 @@ ConfigPack convert_dynamic_print_config_to_new(Slic3rLegacy::DynamicPrintConfig&
             bool mmu = (cfg.has("single_extruder_multi_material") && cfg.opt_bool("single_extruder_multi_material"));
 
             LegacyKeysAndOverrides legacy_data = legacy_fdm_data();
+            // The value of the extruder goes to the tool only, not to the filament as well.
+            for (const Domain::ConfigItemDef& def : Domain::get_defs_fdm().defs()) {
+                if (Boss::boss_config_option_keys().contains(def.name)
+                    && def.overrides_in.contains(FDMConfigLocation::Filament))
+                {
+                    legacy_data.overrides.emplace_back(legacy_data.override_prefix + def.name);
+                }
+            }
             ConfigPackFDM out;
             out.tool.resize(extruder_num);
             out.filament.resize(extruder_num);
