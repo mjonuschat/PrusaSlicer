@@ -1666,6 +1666,8 @@ tl::expected<ResultLoadJson, Read3mfIssue> load_json(ZipArchive &archive, const 
 namespace ProjectFileSerialization {
 using namespace Slic3r::Biz::Format::ProjectFileConstants;
 
+constexpr std::string_view BED_LOCKED = "locked"; // false is default and it is not written into 3mf
+
 NamesType PROJECT_NAMES{{PROJECT_METADATA, CONFIGURATION, PRESET_METADATA, OBJECTS}};
 
 void write(
@@ -1697,6 +1699,9 @@ void write(
             beds_json.emplace_back();
             beds_json.back()["position_x"] = offset.x();
             beds_json.back()["position_y"] = offset.y();
+            if (bed_instance->locked) {
+                beds_json.back()[BED_LOCKED] = true;
+            }
             if (!bed_instance->custom_name().empty()) {
                 beds_json.back()["name"] = bed_instance->custom_name();
             }
@@ -1831,6 +1836,9 @@ void load(
                 from_json(bed, "position_x", x, collected_issues);
                 from_json(bed, "position_y", y, collected_issues);
                 config_containers_data.back().bed_offsets.emplace_back(x, y);
+                if (bed.contains(BED_LOCKED) && bed.at(BED_LOCKED) == true) {
+                    config_containers_data.back().locked_beds.insert(bed_idx);
+                }
 
                 if (bed.contains("name")) {
                     std::string name;

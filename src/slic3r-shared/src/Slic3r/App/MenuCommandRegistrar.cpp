@@ -300,6 +300,12 @@ void MenuCommandRegistrar::register_bed_menu_commands()
             }
         )
         .append_item_from_command(MenuItemName::RenameBed, CommandName::RenameBed)
+        .append_item(
+            MenuItemName::LockedBed,
+            CommandName::LockBed,
+            [this]() { toggle_selected_beds_lock(); },
+            UIItemCommandExtraOpts{.checked = [this]() { return selected_beds_locked(); }}
+        )
         .append_separator()
         .append_item(
             MenuItemName::DeleteBed,
@@ -321,7 +327,9 @@ void MenuCommandRegistrar::register_bed_menu_commands()
             UIItemCommandExtraOpts{
                 .enabled = [this]()
                 {
-                    if (m_project_interactor.selected_config_container_id() == Domain::INVALID_ID) {
+                    if (m_project_interactor.selected_config_container_id() == Domain::INVALID_ID
+                        || active_bed_locked())
+                    {
                         return false;
                     }
                     return
@@ -436,7 +444,7 @@ void MenuCommandRegistrar::register_object_menu_commands()
 {
     CommandBuilder builder(m_menu_manager, m_render_module);
     const auto can_mirror = [this]()
-    { return !Biz::Scene::is_selection_locked(m_project_interactor.scene_interactor()); };
+    { return !Biz::Scene::is_selection_shape_locked(m_project_interactor.scene_interactor()); };
 
     builder.push_path_level(MenuItemName::ObjectContextMenu)
         .append_item(
@@ -1240,6 +1248,33 @@ void MenuCommandRegistrar::toggle_selected_objects_lock()
     const bool lock{!selected_objects_locked()};
     for (const std::size_t object_id : selected_object_ids()) {
         m_project_interactor.scene_interactor().set_object_locked({object_id}, lock);
+    }
+    m_project_interactor.undo_provider().take_snapshot(Biz::Scene::lock_snapshot_type(lock));
+}
+
+bool MenuCommandRegistrar::active_bed_locked() const
+{
+    const Domain::BedInstance* bed{m_project_interactor.selected_project().find_bed_instance_by_id(
+        m_project_interactor.scene_interactor().bed_selection().last_selected_bed().instance_id
+    )};
+    return bed != nullptr && bed->locked;
+}
+
+bool MenuCommandRegistrar::selected_beds_locked() const
+{
+    const Biz::Scene::BedInstances beds{
+        m_project_interactor.scene_interactor().selected_bed_instances()};
+    return !beds.empty()
+        && std::ranges::all_of(beds, [](const auto& bed) { return bed.get().locked; });
+}
+
+void MenuCommandRegistrar::toggle_selected_beds_lock()
+{
+    const bool lock{!selected_beds_locked()};
+    const Domain::BedRefs beds{
+        m_project_interactor.scene_interactor().bed_selection().selected_beds()};
+    for (const Domain::BedRef& bed : beds) {
+        m_project_interactor.scene_interactor().set_bed_locked(bed, lock);
     }
     m_project_interactor.undo_provider().take_snapshot(Biz::Scene::lock_snapshot_type(lock));
 }

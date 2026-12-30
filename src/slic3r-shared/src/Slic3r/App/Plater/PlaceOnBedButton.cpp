@@ -59,7 +59,7 @@ void PlaceOnBedButton::reload()
     const bool is_floating = selection_bounding_box->is_floating();
 
     set_visible(is_floating);
-    set_enabled(is_floating && !Biz::Scene::is_selection_locked(m_scene_interactor));
+    set_enabled(is_floating && !Biz::Scene::is_selection_shape_locked(m_scene_interactor));
 }
 
 } // namespace Slic3r::App::Plater

@@ -115,6 +115,9 @@ private:
     std::set<std::size_t> selected_object_ids() const;
     bool selected_objects_locked() const;
     void toggle_selected_objects_lock();
+    bool active_bed_locked() const;
+    bool selected_beds_locked() const;
+    void toggle_selected_beds_lock();
 
     Platform::AbstractRenderModule& m_render_module;
     MenuManager& m_menu_manager;

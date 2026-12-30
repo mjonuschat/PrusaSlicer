@@ -763,6 +763,23 @@ void ArrangeInteractor::arrange(
         }
     }
 
+    if (beds.empty() && !extra.empty() && config_container_to_add_beds) {
+        // The arrangement needs a bed for its size.
+        const BedInstance& new_bed{
+            m_scene_interactor.add_bed_instance(*config_container_to_add_beds)};
+        arrange(
+            project_id,
+            {BedToArrange{
+                .ref = {*config_container_to_add_beds, new_bed.id().id}, .index = new_bed.index()}},
+            config_container_to_add_beds,
+            extra,
+            settings,
+            std::move(on_finished),
+            job_name
+        );
+        return;
+    }
+
     BedRefs bed_refs;
     std::set<BedRef> fixed_wipe_towers;
     for (const BedToArrange& bed_to_arrange : beds) {
@@ -875,7 +892,7 @@ void ArrangeInteractor::process_added_arrange_queue()
 
     std::vector<BedToArrange> beds;
     for (const auto& bed_instance : config_container->bed_instances()) {
-        if (bed_instance->index() < target_bed->index()) {
+        if (bed_instance->index() < target_bed->index() || bed_instance->locked) {
             continue;
         }
         BedToArrange bed_to_arrange{

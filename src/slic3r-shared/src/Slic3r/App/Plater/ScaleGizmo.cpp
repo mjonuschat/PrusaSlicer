@@ -181,7 +181,7 @@ bool ScaleGizmo::enabled() const
 {
     const Biz::Scene::ObjectSelection& selection{m_scene_interactor.object_selection()};
     return !selection.empty() && !selection.contains_wipe_tower()
-        && !Biz::Scene::is_selection_locked(m_scene_interactor);
+        && !Biz::Scene::is_selection_shape_locked(m_scene_interactor);
 }
 
 std::unique_ptr<GizmoWindow> ScaleGizmo::release_ui_window()

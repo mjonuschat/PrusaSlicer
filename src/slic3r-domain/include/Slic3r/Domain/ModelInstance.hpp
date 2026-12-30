@@ -40,6 +40,9 @@ public:
     ModelInstanceEPrintVolumeState print_volume_state;
     // Whether or not this instance is printable.
     bool                           printable { true };
+    // Whether the bed of this instance was locked while the instance was on it. An object that is
+    // just being added to a locked bed is not locked, so that it can still be moved away.
+    bool                           locked { false };
 
     ModelObject*                  get_object() const;
     void                          set_model_object(ModelObject *model_object);

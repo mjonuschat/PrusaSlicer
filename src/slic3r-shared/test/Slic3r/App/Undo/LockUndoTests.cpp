@@ -4,6 +4,7 @@
 #include "Slic3r/App/Scene/IGizmoController.hpp"
 #include "Slic3r/App/Undo/Store.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Biz/ObjectList/ObjectListInteractor.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
@@ -77,4 +78,40 @@ TEST_CASE_METHOD(LockUndoFixture, "Undo and redo restore the lock of an object",
     CHECK_FALSE(is_locked());
     undo->select_snapshot(Biz::UndoSnapshotSelection::Next{});
     CHECK(is_locked());
+}
+
+TEST_CASE_METHOD(LockUndoFixture, "Undo and redo restore the lock of a bed", "[undo]")
+{
+    scene_interactor.new_object_from_mesh(Biz::Algorithms::TriangleMesh::make_cube(20., 20., 5.));
+    undo->take_snapshot(Biz::UndoSnapshotType::AddCube);
+    const auto bed = [&]() -> const Domain::BedInstance&
+    {
+        return *project_interactor.selected_project()
+                    .config_containers()
+                    .front()
+                    ->bed_instances()
+                    .front();
+    };
+    const auto bed_row = [&]() -> const Biz::ObjectList::Bed&
+    {
+        return scene_interactor.object_list_interactor()
+            .printer_groups(project_interactor.selected_project_id())
+            .lock()
+            ->at(0)
+            .beds_list->at(0);
+    };
+    REQUIRE(bed().model_instances.size() == 1);
+    scene_interactor.set_bed_locked(
+        {project_interactor.selected_config_container_id(), bed().id().id}, true
+    );
+    undo->take_snapshot(Biz::UndoSnapshotType::Lock);
+
+    undo->select_snapshot(Biz::UndoSnapshotSelection::Prev{});
+    CHECK_FALSE(bed().locked);
+    CHECK_FALSE(bed_row().locked);
+    CHECK_FALSE(bed().model_instances.front()->locked);
+    undo->select_snapshot(Biz::UndoSnapshotSelection::Next{});
+    CHECK(bed().locked);
+    CHECK(bed_row().locked);
+    CHECK(bed().model_instances.front()->locked);
 }

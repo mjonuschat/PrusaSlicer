@@ -15,8 +15,9 @@ class SceneInteractor;
 /**
  * @brief Whether the element must keep its place.
  *
- * In a locked object the instances and the solid parts are locked. Modifiers, support blockers and
- * enforcers, and negative volumes are not, because a new one has to be put in place.
+ * The lock of an object applies to all its instances and to its solid parts. Modifiers, support
+ * blockers and enforcers, and negative volumes are not locked, because a new one has to be put in
+ * place. The lock of a bed applies to its wipe tower and to the instances on it.
  */
 bool is_locked(const Domain::Project& project, const Domain::ElementRef& element);
 
@@ -30,5 +31,17 @@ UndoSnapshotType lock_snapshot_type(bool is_locked);
  * which keeps its layout.
  */
 bool is_selection_locked(const SceneInteractor& scene_interactor);
+
+/**
+ * @brief Whether the object or one of its instances is locked.
+ */
+bool is_shape_locked(const Domain::ModelObject& object);
+
+/**
+ * @brief Whether the shape of a selected element must not change.
+ *
+ * All instances of an object share its shape. One locked instance locks it for the other ones.
+ */
+bool is_selection_shape_locked(const SceneInteractor& scene_interactor);
 
 } // namespace Slic3r::Biz::Scene

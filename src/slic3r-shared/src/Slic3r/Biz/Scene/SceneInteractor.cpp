@@ -139,6 +139,38 @@ static Domain::SquareMatrix4d get_wipe_tower_transform(const Domain::BedInstance
     return result.matrix();
 };
 
+static void lock_instances_on_bed(Domain::BedInstance& bed)
+{
+    for (Domain::ModelInstance* instance : bed.model_instances) {
+        instance->locked = true;
+    }
+}
+
+static std::set<std::size_t> selected_instances_on_locked_beds(
+    const Domain::Project& project,
+    const ObjectSelection& selection
+)
+{
+    std::set<std::size_t> result;
+    for (const auto& config_container : project.config_containers()) {
+        for (const auto& bed : config_container->bed_instances()) {
+            if (!bed->locked) {
+                continue;
+            }
+            for (const ElementRef& element : selection.elements) {
+                const auto is_selected = [&element](const Domain::ModelInstance* instance)
+                { return instance->id().id == element.instance_id; };
+                if (std::ranges::any_of(bed->model_instances, is_selected)
+                    || std::ranges::any_of(bed->colliding_instances, is_selected))
+                {
+                    result.insert(element.instance_id);
+                }
+            }
+        }
+    }
+    return result;
+}
+
 static double get_xy_rotation(
     const Transformation& transformation
 ) {
@@ -988,6 +1020,9 @@ ModelObjectPtrs SceneInteractor::clone_objects_from_project(
             ModelObject::new_clone(*source_model_object, instance_ids);
         ASSERT(!new_model_object->instances.empty());
         new_model_object->locked = false;
+        for (ModelInstance* instance : new_model_object->instances) {
+            instance->locked = false;
+        }
 
         Algorithms::ModelObject::sort_volumes(new_model_object.get());
         ModelObject* added_model_object =
@@ -1574,6 +1609,32 @@ void SceneInteractor::set_object_locked(const Domain::ElementRef& id, bool is_lo
     );
 }
 
+void SceneInteractor::set_bed_locked(const Domain::BedRef& bed, bool is_locked)
+{
+    Domain::Project& project    = m_workbench.project(m_selected_project_id);
+    Domain::BedInstance* target = project.find_bed_instance_by_id(bed.instance_id);
+    ASSERT(target);
+    target->locked = is_locked;
+    if (is_locked) {
+        lock_instances_on_bed(*target);
+    } else {
+        // An instance that no longer fits on the bed after a change of the printer is unplaced.
+        const Domain::ModelInstanceList& unplaced = project.unplaced_model_instances();
+        for (Domain::ModelObject* object : project.model().objects) {
+            for (Domain::ModelInstance* instance : object->instances) {
+                if (instance->get_last_bed() == bed || std::ranges::find(unplaced, instance) != unplaced.end()) {
+                    instance->locked = false;
+                }
+            }
+        }
+    }
+
+    // Nothing moved. The listeners show the lock and update what the selection can do.
+    invoke_listeners<ISceneSelectionChangedListener>(
+        [&](auto* l) { l->on_scene_selection_changed(m_selected_project_id, object_selection()); }
+    );
+}
+
 void SceneInteractor::set_selected_instances_printable(bool is_printable)
 {
     const Biz::Scene::ObjectSelection& selection = object_selection();
@@ -1776,7 +1837,7 @@ bool SceneInteractor::can_split_selection_to_objects() const
             Domain::ModelObject* object = project.find_object_by_id(el.object_id);
             ASSERT(object);
             const size_t volumes_cnt = object->volumes.size();
-            return object->is_cut() || object->locked ?
+            return object->is_cut() || is_selection_shape_locked(*this) ?
                 false :
                 volumes_cnt == 1 ?
                 Biz::Algorithms::ModelVolume::is_splittable(*object->volumes[0]) :
@@ -1905,11 +1966,11 @@ bool SceneInteractor::can_merge_selection_into_object() const
             const Domain::ModelObject* object{
                 m_workbench.project(m_selected_project_id).find_object_by_id(el.object_id)
             };
-            if (!object || object->is_cut() || object->locked) {
+            if (!object || object->is_cut()) {
                 return false;
             }
         }
-        return true;
+        return !is_selection_locked(*this);
     }
 
     return false;
@@ -2228,6 +2289,15 @@ void SceneInteractor::prepare_added_project(Domain::SelectionId project_id)
 
     notify_listener_on_objects(project);
     layout_after_project_load(project);
+
+    // The project file does not have the locks of the instances. They follow from the locks of the beds.
+    for (const auto& cc : project.config_containers()) {
+        for (const auto& bed_instance : cc->bed_instances()) {
+            if (bed_instance->locked) {
+                lock_instances_on_bed(*bed_instance);
+            }
+        }
+    }
 }
 
 Domain::BedInstance& SceneInteractor::add_bed_instance(size_t config_container_id)
@@ -3000,7 +3070,7 @@ static Transform3d reflection_in_instance_frame(
 void SceneInteractor::mirror_selection(const Domain::Axis axis)
 {
     const std::optional<SelectionExtents> extents{selection_bounding_box()};
-    if (!extents || is_selection_locked(*this)) {
+    if (!extents || is_selection_shape_locked(*this)) {
         return;
     }
     const Vec3d center{extents->oriented_bounding_box().center};
@@ -3103,12 +3173,19 @@ void SceneInteractor::transform_selection(
     ZoneScoped;
 
     DEBUG_ASSERT(fabs(relative_transform.determinant()) > 1e-9);
-    if (is_selection_locked(*this)) {
+    const bool changes_shape =
+        memento.forced_volume_mode || changes_z_rotation_or_position(relative_transform);
+    if (is_selection_locked(*this) || (changes_shape && is_selection_shape_locked(*this))) {
         return;
     }
     auto& proj         = m_projects.find(m_selected_project_id)->second;
     bool instance_mode = proj.object_selection.mode == SelectionMode::Instance;
     auto selection     = proj.object_selection;
+    if (memento.elements.empty()) {
+        // Nothing has moved yet.
+        memento.started_on_locked_bed =
+            selected_instances_on_locked_beds(proj.project, proj.object_selection);
+    }
 
     if (instance_mode) {
         auto final_mode = transform_selection_instance_mode(proj, relative_transform, memento);
@@ -3410,8 +3487,12 @@ void SceneInteractor::finalize_transform_selection(
         );
     }
 
+    const std::set<std::size_t> on_locked_bed =
+        selected_instances_on_locked_beds(proj.project, proj.object_selection);
+    const bool moved_onto_locked_bed = !std::ranges::includes(memento.started_on_locked_bed, on_locked_bed);
+
     BedTrackingChanges changes;
-    if (canceled || !wipe_towers_outside.empty()) {
+    if (canceled || !wipe_towers_outside.empty() || moved_onto_locked_bed) {
         for (const auto& [_, e] : memento.elements) {
             const Transformation xform{Transform3d{e.original_xform}};
             if (e.element.is_wipe_tower()) {

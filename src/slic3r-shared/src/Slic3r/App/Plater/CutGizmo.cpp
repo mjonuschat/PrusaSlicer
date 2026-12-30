@@ -756,7 +756,7 @@ bool CutGizmo::enabled() const
     const Biz::Scene::ObjectSelection& selection =
         m_project_interactor->scene_interactor().object_selection();
     return selection.state() == Biz::Scene::SelectionState::WholeInstance
-        && !Biz::Scene::is_selection_locked(m_project_interactor->scene_interactor());
+        && !Biz::Scene::is_selection_shape_locked(m_project_interactor->scene_interactor());
 }
 
 GizmoWindowPtr CutGizmo::release_ui_window()

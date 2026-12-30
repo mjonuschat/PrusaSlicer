@@ -218,9 +218,10 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                 case MenuItemName::FixObjectWithRepairAlgorithm:
                 case MenuItemName::FixVolumeWithRepairAlgorithm:
                     return Biz::_u8L("Fix by Windows repair algorithm");
+                case MenuItemName::LockedBed:
                 case MenuItemName::LockedObject:
                 case MenuItemName::LockedMultiObjects:
-                    // TRN Checkable context menu item. A locked object keeps its place on the bed.
+                    // TRN Checkable context menu item. A locked object keeps its place, a locked bed keeps all its objects.
                     return Biz::_u8L("Locked");
                 case MenuItemName::PrintableObject:
                 case MenuItemName::PrintableMultiObjects:

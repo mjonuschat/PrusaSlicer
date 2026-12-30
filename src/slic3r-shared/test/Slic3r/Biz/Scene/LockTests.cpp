@@ -5,13 +5,19 @@
 #include "Slic3r/Biz/Scene/CenterOnBed.hpp"
 #include "Slic3r/Biz/Scene/Lock.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
+#include "Slic3r/Biz/Format/3mf.hpp"
 #include "Slic3r/Directories.hpp"
+#include "Slic3r/Log.hpp"
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
 #include "Slic3r/TestUtils/ScopedThreadDispatcher.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
+#include "Slic3r/TestUtils/TestTempDir.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <chrono>
+#include <thread>
 
 using namespace Slic3r;
 using namespace Slic3r::Biz;
@@ -76,6 +82,29 @@ struct LockFixture
         return element.has_volume() ?
             project.find_volume_by_id(element.object_id, element.volume_id)->get_offset() :
             project.find_instance_by_id(element.object_id, element.instance_id)->get_offset();
+    }
+
+    const Domain::ConfigContainer& container() const
+    {
+        return *project_interactor.selected_project().config_containers().front();
+    }
+
+    Domain::BedRef bed_ref(size_t index) const
+    {
+        return {container().id().id, container().bed_instances()[index]->id().id};
+    }
+
+    // A position on the bed, relative to its center.
+    Vec3d on_bed(size_t index, const Vec3d& position) const
+    {
+        const Domain::Vec2d center = container().bed().center();
+        return container().bed_instances()[index]->transformation.get_offset()
+            + Vec3d{center.x(), center.y(), 0.} + position;
+    }
+
+    size_t objects_on_bed(size_t index) const
+    {
+        return container().bed_instances()[index]->model_instances.size();
     }
 
     Domain::Workbench workbench;
@@ -212,4 +241,158 @@ TEST_CASE_METHOD(LockFixture, "A pasted copy of a locked object is unlocked", "[
     REQUIRE(copies.size() == 1);
     CHECK_FALSE(copies.front()->locked);
     CHECK(object(box).locked);
+}
+
+TEST_CASE_METHOD(LockFixture, "Everything on a locked bed is locked until it is unlocked", "[scene]")
+{
+    scene_interactor.add_bed_instance(container().id().id);
+    const ElementRef on_first  = add_box(on_bed(0, {0., 0., 0.}));
+    const ElementRef on_second = add_box(on_bed(1, {0., 0., 0.}));
+    scene_interactor.set_object_locked(on_first, true);
+    scene_interactor.set_object_locked(on_first, false);
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+    CHECK(container().bed_instances()[0]->locked);
+
+    select({on_first});
+    const Vec3d before = offset(on_first);
+    move(MOVE);
+    CHECK(offset(on_first).isApprox(before));
+
+    select({on_second});
+    const Vec3d second_before = offset(on_second);
+    move(MOVE);
+    CHECK(offset(on_second).isApprox(second_before + MOVE));
+
+    const Domain::Project& project = project_interactor.selected_project();
+    const auto wipe_tower          = [&](size_t bed)
+    {
+        return ElementRef{
+            Domain::SlicingId{project_interactor.selected_project_id(), bed_ref(bed).instance_id}
+        };
+    };
+    CHECK(Scene::is_locked(project, wipe_tower(0)));
+    CHECK_FALSE(Scene::is_locked(project, wipe_tower(1)));
+
+    scene_interactor.set_bed_locked(bed_ref(0), false);
+    select({on_first});
+    move(MOVE);
+    CHECK(offset(on_first).isApprox(before + MOVE));
+}
+
+TEST_CASE_METHOD(LockFixture, "Unlocking a bed keeps the locks of its objects", "[scene]")
+{
+    const ElementRef box = add_box(on_bed(0, {0., 0., 0.}));
+    scene_interactor.set_object_locked(box, true);
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+    scene_interactor.set_bed_locked(bed_ref(0), false);
+    select({box});
+    CHECK(Scene::is_selection_locked(scene_interactor));
+}
+
+TEST_CASE_METHOD(LockFixture, "An object moved onto a locked bed goes back", "[scene]")
+{
+    scene_interactor.add_bed_instance(container().id().id);
+    const ElementRef box = add_box(on_bed(1, {0., 0., 0.}));
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+    const Vec3d before = offset(box);
+
+    select({box});
+    move(on_bed(0, {0., 0., 0.}) - on_bed(1, {0., 0., 0.}));
+
+    CHECK(offset(box).isApprox(before));
+    CHECK(objects_on_bed(0) == 0);
+    CHECK(objects_on_bed(1) == 1);
+}
+
+TEST_CASE_METHOD(LockFixture, "A new object can be moved away from a locked bed", "[scene]")
+{
+    scene_interactor.add_bed_instance(container().id().id);
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+
+    // The object is created on the locked bed.
+    const ElementRef box =
+        scene_interactor.new_object_from_mesh(Algorithms::TriangleMesh::make_cube(20., 20., 5.))
+            .front();
+    move(START);
+    CHECK(offset(box).isApprox(START));
+    move(on_bed(1, {0., 0., 0.}) - START);
+    CHECK(objects_on_bed(0) == 0);
+    CHECK(objects_on_bed(1) == 1);
+}
+
+TEST_CASE_METHOD(LockFixture, "A copy on a locked bed locks the shape of the object", "[scene]")
+{
+    scene_interactor.add_bed_instance(container().id().id);
+    const ElementRef first = add_box(on_bed(0, {0., 0., 0.}));
+    select({first});
+    const Vec3d to_second   = on_bed(1, {0., 0., 0.}) - on_bed(0, {0., 0., 0.});
+    const ElementRef second = scene_interactor.add_instance({to_second.x(), to_second.y()}).front();
+    REQUIRE(objects_on_bed(1) == 1);
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+
+    select({second});
+    CHECK_FALSE(Scene::is_selection_locked(scene_interactor));
+    CHECK(Scene::is_selection_shape_locked(scene_interactor));
+
+    const Vec3d before = offset(second);
+    move(MOVE);
+    CHECK(offset(second).isApprox(before + MOVE));
+
+    // The scale tool changes the parts of the object, which the locked copy shares.
+    const Transform3d part = object(first).volumes.front()->get_matrix();
+    Transform3d scale      = Transform3d::Identity();
+    scale.scale(2.);
+    Scene::TransformMemento memento;
+    memento.forced_volume_mode = true;
+    scene_interactor.transform_selection(scale.matrix(), memento);
+    scene_interactor.finalize_transform_selection(memento, false);
+    CHECK(object(first).volumes.front()->get_matrix().isApprox(part));
+
+    Transform3d tilt = Transform3d::Identity();
+    tilt.rotate(Eigen::AngleAxisd(0.5, Vec3d::UnitX()));
+    scene_interactor.transform_selection(tilt.matrix());
+    CHECK(object(first).volumes.front()->get_matrix().isApprox(part));
+
+    scene_interactor.mirror_selection(Domain::Axis::X);
+    CHECK(object(first).volumes.front()->mirror_axes() == Domain::MirrorAxes{});
+}
+
+TEST_CASE_METHOD(LockFixture, "Center does not move objects onto a locked bed", "[scene]")
+{
+    const ElementRef box = add_box({-500., -500., 0.});
+    REQUIRE(Scene::center_on_bed_offset(scene_interactor));
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+    select({box});
+    CHECK_FALSE(Scene::center_on_bed_offset(scene_interactor));
+}
+
+TEST_CASE_METHOD(LockFixture, "The lock of a bed is saved in the project", "[scene]")
+{
+    scene_interactor.add_bed_instance(container().id().id);
+    add_box(on_bed(0, {0., 0., 0.}));
+    add_box(on_bed(1, {0., 0., 0.}));
+    scene_interactor.set_bed_locked(bed_ref(1), true);
+
+    const Tests::TestTempDir temp_dir;
+    const boost::filesystem::path file_path = temp_dir.path() / "locked_bed.3mf";
+    store_3mf(file_path.string(), project_interactor.selected_project());
+
+    const Domain::SelectionId first_project = project_interactor.selected_project_id();
+    project_interactor.load_project(file_path);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (project_interactor.selected_project_id() == first_project
+           && std::chrono::steady_clock::now() < deadline)
+    {
+        dispatcher.dispatch_enqueued();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    REQUIRE(project_interactor.selected_project_id() != first_project);
+
+    REQUIRE(container().bed_instances().size() == 2);
+    REQUIRE(objects_on_bed(0) == 1);
+    REQUIRE(objects_on_bed(1) == 1);
+    CHECK_FALSE(container().bed_instances()[0]->locked);
+    CHECK_FALSE(container().bed_instances()[0]->model_instances.front()->locked);
+    CHECK(container().bed_instances()[1]->locked);
+    CHECK(container().bed_instances()[1]->model_instances.front()->locked);
 }

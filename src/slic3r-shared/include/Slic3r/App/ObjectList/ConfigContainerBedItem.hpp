@@ -81,6 +81,11 @@ public:
     void start_renaming();
 
     void set_remove_button_visible(bool visible);
+    void set_locked(bool locked);
+    /**
+     * @brief Sets the function called with the new state when the user clicks the lock button.
+     */
+    void set_lock_callback(std::function<void(bool)> lock_fn);
     void set_selected(bool selected);
     void set_selection_callbacks(
         Biz::ProjectInteractor& project_interactor,
@@ -96,7 +101,7 @@ public:
 
 private:
     void hovered_updated_internal() override;
-    void update_remove_button_visibility();
+    void update_buttons_visibility();
     void finish_renaming();
 
     Yoga::Icon* m_icon{nullptr};
@@ -105,8 +110,10 @@ private:
     Yoga::InputTextField* m_name_editing{nullptr};
     std::function<void(const std::string&)> m_rename_fn;
     SlicingStateMarker* m_slicing_state_marker{nullptr};
+    ActionButton* m_lock_button{nullptr};
     ActionButton* m_remove_button{nullptr};
     std::function<void()> m_remove_bed_fn{nullptr};
+    std::function<void(bool)> m_lock_fn;
     bool m_is_visible_remove_button{false};
 };
 

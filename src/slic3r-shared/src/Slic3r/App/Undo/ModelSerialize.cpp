@@ -245,7 +245,8 @@ void serialize(Archive& ar, Slic3r::Domain::ModelInstance& model_instance)
     ar(cereal::base_class<Slic3r::Domain::ObjectBase>(&model_instance),
        model_instance.m_transformation,
        model_instance.print_volume_state,
-       model_instance.printable);
+       model_instance.printable,
+       model_instance.locked);
 }
 
 template <class Archive>

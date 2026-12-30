@@ -94,6 +94,7 @@ enum class MenuItemName
     ArrangeBed,
     ArrangeSelectionBed,
     SelectAllOnBed,
+    LockedBed,
     DeleteBed,
     RenameBed,
 

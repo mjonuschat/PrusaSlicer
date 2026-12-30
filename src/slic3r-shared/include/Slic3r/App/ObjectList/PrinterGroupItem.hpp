@@ -39,11 +39,11 @@ public:
         const std::string& name,
         std::function<void()>&& remove_fn,
         std::function<void()>&& duplicate_fn,
-        std::function<void()>&& add_bed_fn
+        std::function<void()>&& add_bed_fn,
+        std::function<bool()>&& can_remove_fn
     );
 
     void set_name(const std::string& name);
-    void set_enable_remove(bool enable);
 
 private:
     Yoga::Icon* m_icon{nullptr};
@@ -88,6 +88,7 @@ public:
 
 private:
     void on_data_update() override;
+    bool can_remove_config_container() const;
     void remove_config_container();
     void duplicate_config_container();
     void add_bed();

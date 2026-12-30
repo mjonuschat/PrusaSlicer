@@ -65,6 +65,9 @@ std::optional<Domain::Vec2d> center_on_bed_offset(const SceneInteractor& scene_i
         return std::nullopt;
     }
     const Domain::BedInstance& bed_instance = container->find_bed_instance(target.instance_id);
+    if (bed_instance.locked) {
+        return std::nullopt;
+    }
     const Domain::Vec2d bed_center = container->bed().center()
         + Algorithms::Point::to_2d(bed_instance.transformation.get_offset());
 

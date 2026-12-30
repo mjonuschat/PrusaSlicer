@@ -275,7 +275,7 @@ Settings ArrangeGizmo::default_settings() const
 
 static bool is_locked(const Domain::ModelInstance& instance)
 {
-    return instance.get_object()->locked;
+    return instance.locked || instance.get_object()->locked;
 }
 
 static void append_arrangeable_instances(Domain::ConstModelInstanceList& destination, const Domain::ModelInstanceList& source) {
@@ -302,6 +302,9 @@ void ArrangeGizmo::arrange_selected_config_container()
     Domain::ConstModelInstanceList instances{};
     std::vector<Biz::BedToArrange> beds;
     for (const auto& bed_instance : config_container.bed_instances()) {
+        if (bed_instance->locked) {
+            continue;
+        }
         append_arrangeable_instances(instances, bed_instance->model_instances);
         Biz::BedToArrange bed{
             {config_container.id().id, bed_instance->id().id}, bed_instance->index()};
@@ -336,6 +339,9 @@ void ArrangeGizmo::arrange_selection_in_selected_config_container()
 
     std::vector<Biz::BedToArrange> beds;
     for (const auto& bed_instance : config_container.bed_instances()) {
+        if (bed_instance->locked) {
+            continue;
+        }
         Biz::BedToArrange
             bed{{config_container.id().id, bed_instance->id().id}, bed_instance->index()};
 
@@ -392,7 +398,7 @@ void ArrangeGizmo::arrange_selected_beds()
         const Domain::BedInstance* bed_instance{
             project.find_bed_instance_by_id(bed_ref.instance_id)};
 
-        if (!bed_instance) {
+        if (!bed_instance || bed_instance->locked) {
             continue;
         }
 
@@ -438,7 +444,7 @@ void ArrangeGizmo::arrange_selection_on_selected_beds()
         const Domain::BedInstance* bed_instance{
             project.find_bed_instance_by_id(bed_ref.instance_id)};
 
-        if (!bed_instance) {
+        if (!bed_instance || bed_instance->locked) {
             continue;
         }
 

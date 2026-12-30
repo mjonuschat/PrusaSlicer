@@ -9,6 +9,7 @@
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/ObjectList/ObjectListInteractor.hpp"
 #include "Slic3r/Biz/I18N.hpp"
+#include "Slic3r/Biz/Scene/Lock.hpp"
 
 #include <Slic3r/App/Render/Texture.hpp>
 
@@ -71,15 +72,26 @@ CCBedButton::CCBedButton(CollapsibleArea* collapsible_item, std::function<void()
     };
     m_name_editing->callbacks().focus_lost = [this]() { finish_renaming(); };
 
+    m_lock_button = add_lock_button(
+        this,
+        [this](bool locked)
+        {
+            if (m_lock_fn) {
+                m_lock_fn(locked);
+            }
+        },
+        [this]() { update_buttons_visibility(); }
+    );
+
     m_remove_button =
         emplace_back<ActionButton>(Render::Icon::DelBedIcon, Biz::_u8L("Remove this bed"));
     m_remove_button->callbacks().action          = m_remove_bed_fn;
     m_remove_button->callbacks().hovered_changed = [this](bool)
-    { update_remove_button_visibility(); };
+    { update_buttons_visibility(); };
 
     m_slicing_state_marker = emplace_back<SlicingStateMarker>();
     m_slicing_state_marker->callbacks().hovered_changed = [this](bool)
-    { update_remove_button_visibility(); };
+    { update_buttons_visibility(); };
 }
 
 void CCBedButton::set_name(const std::string& name)
@@ -109,7 +121,17 @@ void CCBedButton::finish_renaming()
 void CCBedButton::set_remove_button_visible(bool visible)
 {
     m_is_visible_remove_button = visible;
-    update_remove_button_visibility();
+    update_buttons_visibility();
+}
+
+void CCBedButton::set_locked(bool locked)
+{
+    m_lock_button->set_checked(locked);
+}
+
+void CCBedButton::set_lock_callback(std::function<void(bool)> lock_fn)
+{
+    m_lock_fn = std::move(lock_fn);
 }
 
 void CCBedButton::set_thumbnail(Render::TexturePtr texture)
@@ -121,12 +143,14 @@ void CCBedButton::set_thumbnail(Render::TexturePtr texture)
 void CCBedButton::hovered_updated_internal()
 {
     RectangleButton::hovered_updated_internal();
-    update_remove_button_visibility();
+    update_buttons_visibility();
 }
 
-void CCBedButton::update_remove_button_visibility()
+void CCBedButton::update_buttons_visibility()
 {
-    bool any_hovered = hovered() || m_remove_button->hovered() || m_slicing_state_marker->hovered();
+    const bool any_hovered = hovered() || m_lock_button->hovered() || m_remove_button->hovered()
+        || m_slicing_state_marker->hovered();
+    m_lock_button->set_visible(m_lock_button->checked() || any_hovered);
     m_remove_button->set_visible(m_is_visible_remove_button && any_hovered);
 }
 
@@ -324,6 +348,16 @@ ConfigContainerBedItem::ConfigContainerBedItem(
             );
         }
     );
+    m_cc_bed_button->set_lock_callback(
+        [this, &project_interactor](bool locked)
+        {
+            project_interactor.scene_interactor().set_bed_locked(
+                Domain::BedRef{this->state()->config_container_id, this->state()->id},
+                locked
+            );
+            project_interactor.undo_provider().take_snapshot(Biz::Scene::lock_snapshot_type(locked));
+        }
+    );
     m_cc_bed_button->set_selection_callbacks(
         project_interactor,
         context_menu_requester,
@@ -351,7 +385,8 @@ void ConfigContainerBedItem::on_data_update()
 void ConfigContainerBedItem::refresh_from_state()
 {
     m_cc_bed_button->set_name(state()->name);
-    m_cc_bed_button->set_remove_button_visible(state()->can_be_deleted);
+    m_cc_bed_button->set_remove_button_visible(state()->can_be_deleted && !state()->locked);
+    m_cc_bed_button->set_locked(state()->locked);
     m_cc_bed_button->set_selected(state()->selected);
     m_cc_bed_button->slicing_state_marker()
         ->set_status(state()->status_code, m_mode == Mode::Preview);

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -287,6 +288,7 @@ struct Loaded3MF {
         Domain::WipeTowersOnBeds wipe_towers;
         Domain::CustomGCodesOnBeds custom_gcodes;
         std::map<int, std::string> bed_names;
+        std::set<int> locked_beds;
         Biz::VirtualExtrudersConfig virtual_extruders_config;
         Domain::PhysicalPrinterSelection physical_printer;
     };

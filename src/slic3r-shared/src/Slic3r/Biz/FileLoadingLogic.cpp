@@ -1142,6 +1142,7 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
             if (bed_name_it != cc_data.bed_names.end()) {
                 cc.bed_instances().back()->set_custom_name(bed_name_it->second);
             }
+            cc.bed_instances().back()->locked = cc_data.locked_beds.contains(static_cast<int>(bed_idx));
         }
     }
 

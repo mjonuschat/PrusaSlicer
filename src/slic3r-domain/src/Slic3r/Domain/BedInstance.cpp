@@ -36,6 +36,7 @@ std::unique_ptr<BedInstance> BedInstance::copy(
     bed_instance->wipe_tower            = wipe_tower;
     bed_instance->custom_gcode          = custom_gcode;
     bed_instance->wipe_tower_is_outside = wipe_tower_is_outside;
+    bed_instance->locked                = locked;
 
     bed_instance->set_custom_name(m_custom_name);
     bed_instance->set_index(index());

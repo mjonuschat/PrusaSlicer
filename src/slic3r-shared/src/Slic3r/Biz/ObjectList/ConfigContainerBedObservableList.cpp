@@ -94,7 +94,8 @@ void ConfigContainerBedObservableList::update_data()
             selected,
             has_wipe_tower,
             wipe_tower_selected,
-            status_code
+            status_code,
+            bed->locked
         );
     }
 
@@ -161,6 +162,11 @@ void ConfigContainerBedObservableList::
     );
 }
 
+void ConfigContainerBedObservableList::on_model_reloaded(Domain::SelectionId project_id)
+{
+    refresh_selection(project_id, SelectionType::Bed);
+}
+
 void ConfigContainerBedObservableList::on_selected_bed_instances_changed(
     Domain::SelectionId project_id,
     const Scene::BedSelection& bed_selection
@@ -219,6 +225,8 @@ void ConfigContainerBedObservableList::
                     && !bed_selection->empty()
                     && bed_selection->is_selected({m_config_container_id, bed_id});
             }
+
+            it->locked = bed->locked;
 
             const IndexRange index_range(std::distance(m_items.begin(), it));
             this->invoke_listeners<IListObserver<Bed>>(

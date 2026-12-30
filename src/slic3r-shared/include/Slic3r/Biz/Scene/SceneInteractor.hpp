@@ -426,6 +426,10 @@ public:
      * @brief Locks or unlocks the object @p id refers to. See Lock.hpp for what a lock does.
      */
     void set_object_locked(const Domain::ElementRef& id, bool is_locked);
+    /**
+     * @brief Locks or unlocks @p bed with everything on it. See Lock.hpp for what a lock does.
+     */
+    void set_bed_locked(const Domain::BedRef& bed, bool is_locked);
     void set_selected_instances_printable(bool is_printable);
     bool selected_instances_printable() const;
     void extract_selected_instances();
@@ -786,12 +790,16 @@ struct TransformMemento
     Elements elements;
     bool forced_volume_mode {false};
     BedTrackingChanges changes;
+    // Instances that were on a locked bed at the start. A new object can be created on one and has to
+    // be moved away, while a move onto a locked bed is undone.
+    std::set<std::size_t> started_on_locked_bed;
 
     void reset()
     {
         elements.clear();
         forced_volume_mode = false;
         changes = {};
+        started_on_locked_bed.clear();
     }
 };
 

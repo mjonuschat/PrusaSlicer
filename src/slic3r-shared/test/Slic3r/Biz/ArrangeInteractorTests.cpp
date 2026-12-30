@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
@@ -26,6 +27,15 @@ struct ArrangeEventsListener : Biz::IArrangeEventsListener
     }
 
     Domain::ElementRefs not_arranged;
+};
+
+struct NoUndo final : Biz::IUndoProvider
+{
+    void take_snapshot(Biz::UndoSnapshotType) override {}
+    void select_snapshot(Biz::UndoSnapshotSelection::Variant) override {}
+    bool is_undo_possible() const override { return false; }
+    bool is_redo_possible() const override { return false; }
+    bool is_restoring_snapshot() const override { return false; }
 };
 
 struct ArrangeInteractorFixture
@@ -73,6 +83,18 @@ struct ArrangeInteractorFixture
         return instance;
     }
 
+    void wait_for(const bool& finished)
+    {
+        using namespace std::chrono_literals;
+
+        const auto wait_start{std::chrono::steady_clock::now()};
+        while (!finished && (std::chrono::steady_clock::now() - wait_start) < 5s) {
+            dispatcher.dispatch_enqueued();
+            std::this_thread::sleep_for(1ms);
+        }
+        REQUIRE(finished);
+    }
+
     Domain::ElementRef instance_ref(const Domain::ModelInstance* instance) const
     {
         return Domain::ElementRef{instance->get_object()->id().id, instance->id().id};
@@ -108,8 +130,6 @@ struct ArrangeInteractorFixture
         const Domain::ConstModelInstanceList& extra,
         const Biz::Arrange::Settings& settings = Biz::Arrange::Settings{})
     {
-        using namespace std::chrono_literals;
-
         bool finished{false};
         arrange_interactor.arrange(
             project_id,
@@ -119,13 +139,7 @@ struct ArrangeInteractorFixture
             settings,
             [&finished]() { finished = true; });
 
-        const auto wait_start{std::chrono::steady_clock::now()};
-        while (!finished && (std::chrono::steady_clock::now() - wait_start) < 5s) {
-            dispatcher.dispatch_enqueued();
-            std::this_thread::sleep_for(1ms);
-        }
-
-        REQUIRE(finished);
+        wait_for(finished);
     }
 
     Domain::Workbench workbench;
@@ -225,6 +239,38 @@ TEST_CASE_METHOD(
         run_arrange({bed_to_arrange}, config_container_id, {initial_instance}, settings);
         CHECK(config_container->bed_instances().size() == 2);
     }
+}
+
+TEST_CASE_METHOD(
+    ArrangeInteractorFixture,
+    "Added instances do not go to a locked bed",
+    "[ArrangeInteractor]")
+{
+    const Domain::SelectionId config_container_id{config_container->id().id};
+    const auto& beds{config_container->bed_instances()};
+    const auto bed_ref{[&](std::size_t index)
+                       { return Domain::BedRef{config_container_id, beds[index]->id().id}; }};
+    project_interactor.set_undo_provider(std::make_unique<NoUndo>());
+    scene_interactor.delete_selected_elements();
+    REQUIRE(beds.front()->model_instances.empty());
+
+    const int bed_count{GENERATE(1, 2)};
+    if (bed_count == 2) {
+        scene_interactor.add_bed_instance(config_container_id);
+    }
+    scene_interactor.set_bed_locked(bed_ref(0), true);
+
+    const Domain::ModelInstance* added{add_cube(0.25)};
+    bool finished{false};
+    arrange_interactor.arrange_added_instances(
+        project_id, {instance_ref(added)}, bed_ref(0), Biz::UndoSnapshotType::AddCube);
+    arrange_interactor.run_when_added_arranged([&finished]() { finished = true; });
+    wait_for(finished);
+
+    // Without another bed a new one is added.
+    REQUIRE(beds.size() == 2);
+    CHECK(beds[0]->model_instances.empty());
+    CHECK(beds[1]->model_instances.size() == 1);
 }
 
 TEST_CASE_METHOD(

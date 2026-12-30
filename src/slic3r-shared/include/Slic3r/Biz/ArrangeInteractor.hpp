@@ -33,6 +33,12 @@ class ArrangeInteractor : public WithListeners<IArrangeEventsListener>
 public:
     ArrangeInteractor(Scene::SceneInteractor& scene_interactor, const Domain::Workbench& workbench);
 
+    /**
+     * @brief Arranges the instances on the beds and calls @p on_finished.
+     *
+     * Without any bed in @p beds, the @p extra instances go to a new one if
+     * @p config_container_to_add_beds is set. Locked beds and instances must be left out by the caller.
+     */
     void arrange(
         const Domain::SelectionId project_id,
         const std::vector<BedToArrange>& beds,
