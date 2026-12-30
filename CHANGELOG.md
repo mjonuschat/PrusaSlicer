@@ -32,6 +32,8 @@ lost during the rebase and squash based workflow.
 
 - Bed Names: custom G-code that uses `{bed_name}` kept the old name after a bed
   was renamed, until another change caused a new slice.
+- Bed Names: undo now brings back a deleted bed under its own name instead of the default
+  one, and a rename can be undone as a step of its own.
 - Wipe Tower: fixes slicing with a wipe tower on printers with more than 5 tools, such as
   the CORE One INDX 8T. Slicing could hang, crash, or export G-code with wipe tower moves
   far outside the bed without a warning.
