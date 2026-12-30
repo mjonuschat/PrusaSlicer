@@ -282,6 +282,47 @@ TEST_CASE("3MF round trip restores the per-object settings of both technologies"
     CHECK(elevation->get<double>() == 7.5);
 }
 
+TEST_CASE("3MF round trip restores every object, volume and height range override", "[3mf]")
+{
+    const auto enable_all = [](Domain::ConfigBox& box) {
+        for (Domain::ConfigItem& item : box.overrides.all_items()) {
+            if (item.holds_alternative<bool>())
+                item.set(!item.get<bool>());
+            box.overrides.enable(item.name());
+        }
+    };
+
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+
+    Domain::ModelObject& object = *project.model().objects.front();
+    ModelVolume& volume         = *object.volumes.front();
+    Domain::VolumeSettings range_settings;
+    enable_all(object.object_settings);
+    enable_all(volume.volume_settings);
+    enable_all(range_settings);
+    object.layer_config_ranges[{1., 2.}] = range_settings;
+
+    const fs::path temp_dir =
+        fs::temp_directory_path() / fs::unique_path("slic3r-3mf-test-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+    const fs::path file_path = temp_dir / "all_overrides_round_trip.3mf";
+    store_3mf(file_path.string(), project);
+
+    const Loaded3MF loaded = load_3mf(file_path.string());
+    boost::system::error_code cleanup_error;
+    fs::remove_all(temp_dir, cleanup_error);
+
+    REQUIRE(loaded.model.objects.size() == 1);
+    const Domain::ModelObject& loaded_object = *loaded.model.objects.front();
+    REQUIRE(loaded_object.volumes.size() == 1);
+    REQUIRE(loaded_object.layer_config_ranges.size() == 1);
+
+    CHECK(loaded_object.object_settings == object.object_settings);
+    CHECK(loaded_object.volumes.front()->volume_settings == volume.volume_settings);
+    CHECK(loaded_object.layer_config_ranges.begin()->second == range_settings);
+}
+
 TEST_CASE("3MF round trip keeps support points user modified", "[3mf]")
 {
     using Domain::SLA::DrainHole;
