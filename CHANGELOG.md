@@ -21,6 +21,10 @@ lost during the rebase and squash based workflow.
   "Disable fan for the first" is above 0. Ported from OrcaSlicer.
 - Center: moves the selected objects to the center of their bed. Several objects move as
   a group and keep their layout and height.
+- Lock Objects: a locked object keeps its place. It cannot be moved, rotated, scaled or cut,
+  and arrange places the other objects around it.
+- Lock Beds: keeps a finished bed as it is. Its objects and wipe tower stay in place, and
+  arrange, import and paste put nothing on it.
 
 ### Changed
 
